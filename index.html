@@ -399,6 +399,12 @@
         flex-wrap: wrap;
         gap: 6px 20px;
       }
+
+      /* 買い物リストのチェック */
+      .shop-list li { padding: 0; }
+      .shop-list label { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; }
+      .shop-list input.shop-check { width: 17px; height: 17px; accent-color: var(--terra); flex: none; margin: 0; }
+      .shop-list li.done span { text-decoration: line-through; opacity: .5; }
     </style>
   </head>
   <body>
@@ -594,24 +600,25 @@
             <div class="panel">
               <h3>買い物リスト</h3>
               <p style="margin-bottom:10px;">11月29日〜12月6日の献立分です。冷蔵庫にある野菜は差し引いてあります。</p>
-              <ul class="chips">
-                <li>鶏もも肉　700g</li>
-                <li>長ネギ　2と1/2本</li>
-                <li>まいたけ　1パック</li>
-                <li>木綿豆腐　3丁</li>
-                <li>パプリカ　2個</li>
-                <li>豚こま切れ肉　300g</li>
-                <li>豚ひき肉　200g</li>
-                <li>鶏むね肉　2枚</li>
-                <li>さばの味噌煮（惣菜で買う）</li>
-                <li>卵　9個</li>
-                <li>玉ねぎ　2と1/2個</li>
-                <li>わかめ</li>
-                <li>牛肉（薄切り）　300g</li>
-                <li>しらたき　1袋</li>
-                <li>生鮭　4切れ</li>
-                <li>大根　1/4本</li>
+              <ul class="chips shop-list">
+                <li><label><input type="checkbox" class="shop-check" data-name="鶏もも肉　700g" /><span>鶏もも肉　700g</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="長ネギ　2と1/2本" /><span>長ネギ　2と1/2本</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="まいたけ　1パック" /><span>まいたけ　1パック</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="木綿豆腐　3丁" /><span>木綿豆腐　3丁</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="パプリカ　2個" /><span>パプリカ　2個</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="豚こま切れ肉　300g" /><span>豚こま切れ肉　300g</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="豚ひき肉　200g" /><span>豚ひき肉　200g</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="鶏むね肉　2枚" /><span>鶏むね肉　2枚</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="さばの味噌煮（惣菜で買う）" /><span>さばの味噌煮（惣菜で買う）</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="卵　9個" /><span>卵　9個</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="玉ねぎ　2と1/2個" /><span>玉ねぎ　2と1/2個</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="わかめ" /><span>わかめ</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="牛肉（薄切り）　300g" /><span>牛肉（薄切り）　300g</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="しらたき　1袋" /><span>しらたき　1袋</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="生鮭　4切れ" /><span>生鮭　4切れ</span></label></li>
+                <li><label><input type="checkbox" class="shop-check" data-name="大根　1/4本" /><span>大根　1/4本</span></label></li>
               </ul>
+              <p class="note">買えたものはチェックできます。チェックは、このスマホ・ブラウザの中にだけ残ります。</p>
             </div>
             <div class="panel">
               <h3>家族のリクエスト</h3>
@@ -1103,6 +1110,26 @@
         }
         window.addEventListener("hashchange", syncFromHash);
         syncFromHash();
+      })();
+    </script>
+
+    <script>
+      (function () {
+        var KEY = "menu-board-shopping-2026-1129";
+        var boxes = document.querySelectorAll(".shop-list .shop-check");
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+        for (var i = 0; i < boxes.length; i++) {
+          (function (b) {
+            var name = b.getAttribute("data-name");
+            if (saved[name]) { b.checked = true; b.closest("li").classList.add("done"); }
+            b.addEventListener("change", function () {
+              b.closest("li").classList.toggle("done", b.checked);
+              saved[name] = b.checked;
+              try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+            });
+          })(boxes[i]);
+        }
       })();
     </script>
   </body>
