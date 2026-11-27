@@ -1143,7 +1143,9 @@
 
         function sb(path, opts) {
           opts = opts || {};
-          opts.headers = HEAD;
+          var extra = opts.headers || {};
+          opts.headers = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+          for (var k in extra) opts.headers[k] = extra[k];
           return fetch(SB_URL + "/rest/v1/" + path, opts).then(function (r) {
             if (!r.ok) throw new Error("sb " + r.status);
             return r.status === 204 ? null : r.json().catch(function () { return null; });
