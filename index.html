@@ -405,6 +405,20 @@
       .shop-list label { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; }
       .shop-list input.shop-check { width: 17px; height: 17px; accent-color: var(--terra); flex: none; margin: 0; }
       .shop-list li.done span { text-decoration: line-through; opacity: .5; }
+
+      /* 家族のリクエスト（データベース連携） */
+      .req-item { border-top: 1px solid var(--line); padding: 8px 0; }
+      .req-item:first-child { border-top: none; }
+      .req-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .req-name { font-weight: 700; }
+      .req-date { color: var(--ink-soft); font-size: .82em; }
+      .req-text { margin-top: 2px; }
+      .req-actions { margin-top: 4px; display: flex; gap: 8px; }
+      .req-actions button, .req-form button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: .85em; cursor: pointer; }
+      .req-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .req-form input { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 7px 10px; font-size: .95em; }
+      .req-form #req-name { width: 7em; }
+      .req-form #req-text { flex: 1 1 12em; }
     </style>
   </head>
   <body>
@@ -618,13 +632,19 @@
                 <li><label><input type="checkbox" class="shop-check" data-name="生鮭　4切れ" /><span>生鮭　4切れ</span></label></li>
                 <li><label><input type="checkbox" class="shop-check" data-name="大根　1/4本" /><span>大根　1/4本</span></label></li>
               </ul>
-              <p class="note">買えたものはチェックできます。チェックは、このスマホ・ブラウザの中にだけ残ります。</p>
+              <p class="note">買えたものはチェックできます。チェックは家族全員の画面でそろいます。</p>
             </div>
             <div class="panel">
               <h3>家族のリクエスト</h3>
-              <p class="empty">「これが食べたい」は、まだ届いていません。</p>
+              <div id="req-list"><p class="empty">読み込み中です…</p></div>
+              <div class="req-form">
+                <input id="req-name" type="text" placeholder="お名前" maxlength="20" />
+                <input id="req-text" type="text" placeholder="食べたいもの・リクエスト" maxlength="100" />
+                <button type="button" id="req-add">リクエストする</button>
+              </div>
+              <p class="note" id="req-msg"></p>
               <p style="margin-top:10px;">リクエストが献立に入ったら、<span class="adopted-stamp">採用しました</span> の印を付けてお知らせします。</p>
-              <p style="margin-top:6px;">リクエストや献立の変更は、ママまでお声がけください。このボードに反映します。</p>
+              <p style="margin-top:6px;">献立の変更は、ママまでお声がけください。</p>
             </div>
           </div>
         </section>
@@ -1115,20 +1135,151 @@
 
     <script>
       (function () {
-        var KEY = "menu-board-shopping-2026-1129";
-        var boxes = document.querySelectorAll(".shop-list .shop-check");
-        var saved = {};
-        try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
-        for (var i = 0; i < boxes.length; i++) {
-          (function (b) {
-            var name = b.getAttribute("data-name");
-            if (saved[name]) { b.checked = true; b.closest("li").classList.add("done"); }
-            b.addEventListener("change", function () {
-              b.closest("li").classList.toggle("done", b.checked);
-              saved[name] = b.checked;
-              try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+        var SB_URL = "https://arynzrtcjjjmcouljwzl.supabase.co";
+        var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFyeW56cnRjampqbWNvdWxqd3psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDExNzgsImV4cCI6MjExMTM3NzE3OH0.rHp8NuOsnbGJ-fsnnCAaOJuIa2w_DCzD-bTMOIEft6Y";
+        var WEEK = "2026-11-29";
+        var FAMILY_PIN = "";
+        var HEAD = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+
+        function sb(path, opts) {
+          opts = opts || {};
+          opts.headers = HEAD;
+          return fetch(SB_URL + "/rest/v1/" + path, opts).then(function (r) {
+            if (!r.ok) throw new Error("sb " + r.status);
+            return r.status === 204 ? null : r.json().catch(function () { return null; });
+          });
+        }
+        function needPin() {
+          if (!FAMILY_PIN) return true;
+          try { if (sessionStorage.getItem("mb-pin") === "ok") return true; } catch (e) {}
+          var p = window.prompt("書き込みには合言葉（4桁）が必要です");
+          if (p === FAMILY_PIN) { try { sessionStorage.setItem("mb-pin", "ok"); } catch (e) {} return true; }
+          if (p !== null) window.alert("合言葉が違います");
+          return false;
+        }
+
+        /* ---------- 家族のリクエスト ---------- */
+        var listEl = document.getElementById("req-list");
+        var msgEl = document.getElementById("req-msg");
+        function fmtDate(iso) {
+          var d = new Date(iso);
+          return (d.getMonth() + 1) + "/" + d.getDate();
+        }
+        function renderRequests(rows) {
+          listEl.innerHTML = "";
+          if (!rows || !rows.length) {
+            var p = document.createElement("p");
+            p.className = "empty";
+            p.textContent = "「これが食べたい」は、まだ届いていません。";
+            listEl.appendChild(p);
+            return;
+          }
+          rows.forEach(function (row) {
+            var item = document.createElement("div");
+            item.className = "req-item";
+            var head = document.createElement("div");
+            head.className = "req-head";
+            var nm = document.createElement("span");
+            nm.className = "req-name";
+            nm.textContent = row.name;
+            head.appendChild(nm);
+            var dt = document.createElement("span");
+            dt.className = "req-date";
+            dt.textContent = fmtDate(row.created_at);
+            head.appendChild(dt);
+            if (row.adopted) {
+              var st = document.createElement("span");
+              st.className = "adopted-stamp";
+              st.textContent = "採用しました";
+              head.appendChild(st);
+            }
+            item.appendChild(head);
+            var tx = document.createElement("p");
+            tx.className = "req-text";
+            tx.textContent = row.text;
+            item.appendChild(tx);
+            var acts = document.createElement("div");
+            acts.className = "req-actions";
+            var bAdopt = document.createElement("button");
+            bAdopt.type = "button";
+            bAdopt.textContent = row.adopted ? "採用を取り消す" : "採用しましたにする";
+            bAdopt.addEventListener("click", function () {
+              if (!needPin()) return;
+              sb("requests?id=eq." + row.id, { method: "PATCH", body: JSON.stringify({ adopted: !row.adopted }) })
+                .then(loadRequests).catch(function () { msgEl.textContent = "うまく保存できませんでした。"; });
             });
-          })(boxes[i]);
+            acts.appendChild(bAdopt);
+            var bDel = document.createElement("button");
+            bDel.type = "button";
+            bDel.textContent = "削除";
+            bDel.addEventListener("click", function () {
+              if (!needPin()) return;
+              if (!window.confirm("このリクエストを削除しますか？")) return;
+              sb("requests?id=eq." + row.id, { method: "DELETE" })
+                .then(loadRequests).catch(function () { msgEl.textContent = "うまく削除できませんでした。"; });
+            });
+            acts.appendChild(bDel);
+            item.appendChild(acts);
+            listEl.appendChild(item);
+          });
+        }
+        function loadRequests() {
+          return sb("requests?select=*&order=created_at.desc")
+            .then(renderRequests)
+            .catch(function () {
+              listEl.innerHTML = "";
+              var p = document.createElement("p");
+              p.className = "empty";
+              p.textContent = "リクエストを読み込めませんでした。電波の良いところで開き直してください。";
+              listEl.appendChild(p);
+            });
+        }
+        var addBtn = document.getElementById("req-add");
+        if (addBtn) {
+          addBtn.addEventListener("click", function () {
+            var nameEl = document.getElementById("req-name");
+            var textEl = document.getElementById("req-text");
+            var name = nameEl.value.trim();
+            var text = textEl.value.trim();
+            if (!name || !text) { msgEl.textContent = "お名前とリクエストの両方を入れてください。"; return; }
+            if (!needPin()) return;
+            sb("requests", { method: "POST", headers: HEAD, body: JSON.stringify({ name: name, text: text }) })
+              .then(function () {
+                textEl.value = "";
+                msgEl.textContent = "リクエストを送りました。";
+                loadRequests();
+              })
+              .catch(function () { msgEl.textContent = "うまく送れませんでした。"; });
+          });
+        }
+        loadRequests();
+
+        /* ---------- 買い物リスト（家族で共有） ---------- */
+        var boxes = document.querySelectorAll(".shop-list .shop-check");
+        function applyCheck(b, on) {
+          b.checked = on;
+          b.closest("li").classList.toggle("done", on);
+        }
+        sb("shopping_checks?select=item,checked&week=eq." + WEEK).then(function (rows) {
+          var map = {};
+          (rows || []).forEach(function (r) { map[r.item] = r.checked; });
+          for (var i = 0; i < boxes.length; i++) {
+            var nm = boxes[i].getAttribute("data-name");
+            if (nm in map) applyCheck(boxes[i], !!map[nm]);
+          }
+        }).catch(function () {});
+        for (var j = 0; j < boxes.length; j++) {
+          (function (b) {
+            b.addEventListener("change", function () {
+              if (!needPin()) { applyCheck(b, !b.checked); return; }
+              applyCheck(b, b.checked);
+              sb("shopping_checks", {
+                method: "POST",
+                headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates" },
+                body: JSON.stringify({ week: WEEK, item: b.getAttribute("data-name"), checked: b.checked, updated_at: new Date().toISOString() })
+              }).catch(function () {});
+            });
+          })(boxes[j]);
         }
       })();
     </script>
