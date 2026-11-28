@@ -207,6 +207,7 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
         gap: 14px;
+        align-items: start;
       }
       .day {
         background: var(--surface);
@@ -698,7 +699,6 @@ h+='<span class="dow '+dowCls+'">'+DOW[d.getDay()]+'</span></div>';
 if(row && row.photo_url) h+='<img class="day-photo" src="'+esc(row.photo_url)+'" alt="'+esc(row.main||'')+'の完成イメージ" loading="lazy" />';
 h+='<ul class="menu-lines">'+menuLines(row)+'</ul>';
 if(row && row.cook_time) h+='<p class="cook-time">調理時間 '+esc(row.cook_time)+'</p>';
-if(row && row.arrange) h+='<p class="arrange-line"><b>残り物アレンジ</b>\u3000'+esc(row.arrange)+'</p>';
 var m = memoOf(date);
 if(m) h+='<p class="memo-line"><b>メモ</b>\u3000'+esc(m)+'</p>';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
