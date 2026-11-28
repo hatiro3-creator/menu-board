@@ -960,16 +960,19 @@ b.addEventListener('click', function(){
 needPin().then(function(ok){
 if(!ok) return;
 var newMap = {}; Object.keys(mapping.map).forEach(function(k){ newMap[k] = mapping.map[k];});
+var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
 var srcFrom = srcOf(moveFrom), srcTo = srcOf(d2);
 if(asCand){
-var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
 newCand[d2] = srcFrom; newMap[moveFrom] = '';
+if(newCand[moveFrom]){ newMap[moveFrom] = newCand[moveFrom]; delete newCand[moveFrom]; }
 saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementById('move-dialog').hidden = true;});
 return;
 }
-if(moveMode === 'move'){ newMap[d2] = srcFrom; newMap[moveFrom] = '';}
+if(moveMode === 'move'){ newMap[d2] = srcFrom; newMap[moveFrom] = '';
+if(newCand[moveFrom]){ newMap[moveFrom] = newCand[moveFrom]; delete newCand[moveFrom]; }
+}
 else { newMap[d2] = srcFrom; newMap[moveFrom] = srcTo;}
-saveMapping(newMap, mapping.map).then(function(){ document.getElementById('move-dialog').hidden = true;});
+saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementById('move-dialog').hidden = true;});
 });
 });
 targets.appendChild(b);
