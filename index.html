@@ -500,13 +500,18 @@
                 <button type="button" id="shop-add-btn">追加する</button>
               </div>
               <p class="note" id="shop-msg"></p>
-              <p class="note">買えたものはチェックできます。チェックは家族全員の画面でそろい、リマインダーにも戻ります。</p>
+              <p class="note">買えたものはチェックできます。チェックは家族全員の画面でそろいます。リマインダーへの更新タイミングは、朝7時ごろ・昼12時ごろ・夕方17時ごろの1日3回です。</p>
             </div>
             <div class="panel">
               <h3>冷蔵庫の残り物</h3>
               <p style="margin-bottom:10px;">リマインダーの「残り物リスト」と同期しています。</p>
               <ul class="chips" id="fridge-list"><li class="empty">読み込み中です…</li></ul>
-              <p class="note">使い切ったらチェックしてください。リマインダーのほうにも完了として戻ります。</p>
+              <div class="req-form">
+<input id="fridge-add-text" type="text" placeholder="残り物に追加するもの" maxlength="60" />
+<button type="button" id="fridge-add-btn">追加する</button>
+</div>
+<p class="note" id="fridge-msg"></p>
+<p class="note">使い切ったらチェックしてください。チェックは家族全員の画面でそろいます。リマインダーへの更新タイミングは、朝7時ごろ・昼12時ごろ・夕方17時ごろの1日3回です。</p>
             </div>
             <div class="panel">
               <h3>家族のリクエスト</h3>
@@ -898,6 +903,19 @@ document.getElementById('week-grid').innerHTML = '<p class="empty">献立を読�
       .then(render)
       .catch(function(){ el.innerHTML='<li class="empty">読み込めませんでした</li>'; });
   }
+  var fAddBtn = document.getElementById('fridge-add-btn');
+  var fAddText = document.getElementById('fridge-add-text');
+  var fMsg = document.getElementById('fridge-msg');
+  if(fAddBtn){ fAddBtn.addEventListener('click', function(){
+    var t = fAddText.value.trim();
+    if(!t){ fMsg.textContent='追加するものを入力してください。'; return; }
+    needPin().then(function(ok){
+      if(!ok) return;
+      fetch(SB+'fridge_items', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify({title:t, done:false})})
+        .then(function(){ fAddText.value=''; fMsg.textContent='追加しました。'; load(); })
+        .catch(function(){ fMsg.textContent='追加できませんでした。通信状態をご確認ください。'; });
+    });
+  }); }
   load();
 })();
 </script>
