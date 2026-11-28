@@ -429,6 +429,11 @@
       #move-undo { margin-left: 10px; }
       #move-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
       #move-dialog[hidden] { display: none; }
+      #fix-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+      #fix-dialog[hidden] { display: none; }
+      #fix-text { width: 100%; box-sizing: border-box; margin: 8px 0; }
+      .fix-item { margin: 6px 0; }
+      .fix-date { font-weight: 700; }
       .move-box { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 18px; width: min(92vw, 430px); max-height: 86vh; overflow: auto; box-shadow: var(--shadow); }
       .move-title { font-weight: 700; margin-bottom: 10px; }
       .move-modes { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -476,6 +481,8 @@
             <p class="memo-line" id="today-memo">今日の献立はこれから決めます。決まったらここに載ります。</p>
             <button type="button" class="recipe-btn" id="today-recipe-btn" data-recipe="" hidden>作り方を見る</button>
         <button type="button" class="made-btn" id="today-made-btn" hidden>作った ✓</button>
+        <button type="button" class="made-btn" id="today-photo-btn" hidden>写真を変える</button>
+        <button type="button" class="made-btn" id="today-fix-btn" hidden>修正をお願い</button>
           </article>
         </section>
 
@@ -487,6 +494,16 @@
             <button type="button" id="move-undo" hidden>直前の移動を元に戻す</button>
           </div>
           <div class="week" id="week-grid">
+          </div>
+        </section>
+
+        <section aria-labelledby="fix-h">
+          <div class="sec-head">
+            <h2 id="fix-h">修正のお願い</h2>
+          </div>
+          <div class="panel">
+            <div id="fix-list"><p class="empty">読み込み中です…</p></div>
+            <p class="note">直してほしいところは、各日の「修正をお願い」から送れます。対応が終わると「対応済み」の印が付きます。</p>
           </div>
         </section>
 
@@ -575,6 +592,16 @@
             <p class="note" id="move-msg"></p>
           </div>
         </div>
+        <div id="fix-dialog" hidden>
+          <div class="move-box">
+            <p class="move-title" id="fix-title">修正のお願い</p>
+            <textarea id="fix-text" rows="3" maxlength="200" placeholder="直してほしいところを書いてください"></textarea>
+            <button type="button" id="fix-send">送る</button>
+            <button type="button" id="fix-cancel">やめる</button>
+            <p class="note" id="fix-msg"></p>
+          </div>
+        </div>
+        <input type="file" id="photo-file" accept="image/*" hidden />
       </main>
 
       <footer>
@@ -648,6 +675,10 @@ var btn = document.getElementById('today-recipe-btn');
 if(row){ btn.hidden = false; btn.setAttribute('data-recipe', t);} else { btn.hidden = true;}
 var mdb = document.getElementById('today-made-btn');
 if(row){ mdb.hidden = false; mdb.setAttribute('data-made', srcOf(t)); mdb.textContent = row.made? '作りました ✓': '作った ✓'; mdb.classList.toggle('made-on', !!row.made);} else { mdb.hidden = true;}
+var phb = document.getElementById('today-photo-btn');
+if(row){ phb.hidden = false; phb.setAttribute('data-photo', srcOf(t));} else { phb.hidden = true;}
+var fxb = document.getElementById('today-fix-btn');
+if(row){ fxb.hidden = false; fxb.setAttribute('data-fix', t);} else { fxb.hidden = true;}
 }
 function renderWeek(){
 var grid = document.getElementById('week-grid');
@@ -670,6 +701,8 @@ if(m) h+='<p class="memo-line"><b>メモ</b>\u3000'+esc(m)+'</p>';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
 if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
+h+='<button type="button" class="made-btn" data-photo="'+srcOf(date)+'">写真を変える</button>';
+h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</article>';
 });
 grid.innerHTML = h || '<p class="empty">献立を読み込めませんでした</p>';
@@ -730,6 +763,7 @@ var SOUP_MARK = String.fromCharCode(12304, 27713, 29289, 12305);
 var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+fmtSideRecipe(parts[1])+'</section>';
+h+='<div class="recipe-actions"><button type="button" class="made-btn" data-photo="'+srcOf(date)+'">写真を変える</button> <button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button></div>';
 h+='</article>';
 slot.innerHTML = h;
 }
@@ -794,12 +828,82 @@ function toggleMade(srcDate){
       .catch(function(){ alert('保存できませんでした'); });
   });
 }
+var pendingPhotoSrc = null;
+function downscalePhoto(file, cb){
+var url = URL.createObjectURL(file);
+var img = new Image();
+img.onload = function(){
+var scale = Math.min(1, 1200 / img.width);
+var w = Math.max(1, Math.round(img.width * scale)), hh = Math.max(1, Math.round(img.height * scale));
+var c = document.createElement('canvas'); c.width = w; c.height = hh;
+c.getContext('2d').drawImage(img, 0, 0, w, hh);
+URL.revokeObjectURL(url);
+c.toBlob(function(b){ cb(b); }, 'image/jpeg', 0.85);
+};
+img.onerror = function(){ URL.revokeObjectURL(url); alert('写真を読み込めませんでした'); };
+img.src = url;
+}
+function startPhotoChange(srcDate){
+needPin().then(function(ok){ if(!ok) return; pendingPhotoSrc = srcDate; document.getElementById('photo-file').click(); });
+}
+function onPhotoFile(){
+var input = document.getElementById('photo-file');
+var file = input.files && input.files[0];
+input.value = '';
+if(!file || !pendingPhotoSrc) return;
+var srcDate = pendingPhotoSrc; pendingPhotoSrc = null;
+downscalePhoto(file, function(blob){
+if(!blob){ alert('写真の変換に失敗しました'); return; }
+var name = 'set-' + srcDate + '-' + Date.now() + '.jpg';
+var storageBase = SB.replace('/rest/v1/', '/storage/v1/');
+fetch(storageBase + 'object/menu-photos/' + name, {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'image/jpeg'}, body: blob})
+.then(function(r){ if(!r.ok) throw new Error(r.status);
+var url = storageBase + 'object/public/menu-photos/' + name;
+return fetch(SB+'menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify({photo_url: url})})
+.then(function(r2){ if(!r2.ok) throw new Error(r2.status); return r2.json(); })
+.then(function(rows){ if(!rows || !rows.length) throw new Error('no rows'); byDate[srcDate].photo_url = url; renderAll();
+if(!document.getElementById('recipe-view').hidden){ var cur = document.querySelector('.recipe-page'); if(cur) renderRecipe(cur.getAttribute('data-date')); } });
+})
+.catch(function(){ alert('写真を保存できませんでした'); });
+});
+}
+var fixDate = null;
+function openFix(date){
+fixDate = date;
+document.getElementById('fix-title').textContent = fmtMD(date)+'の修正のお願い';
+document.getElementById('fix-text').value = '';
+document.getElementById('fix-msg').textContent = '';
+document.getElementById('fix-dialog').hidden = false;
+}
+function loadFixRequests(){
+get('fix_requests?select=*&order=created_at.desc').then(function(rows){
+var slot = document.getElementById('fix-list');
+if(!rows || !rows.length){ slot.innerHTML = '<p class="empty">まだありません</p>'; return; }
+slot.innerHTML = rows.map(function(x){ return '<p class="fix-item"><span class="fix-date">'+esc(fmtMD(x.date))+'</span> '+esc(x.text)+(x.done? ' <span class="adopted-stamp">対応済み</span>': '')+'</p>'; }).join('');
+}).catch(function(){ document.getElementById('fix-list').innerHTML = '<p class="empty">読み込めませんでした</p>'; });
+}
+document.getElementById('fix-send').addEventListener('click', function(){
+var text = document.getElementById('fix-text').value.trim();
+if(!text){ document.getElementById('fix-msg').textContent = '内容を書いてください'; return; }
+needPin().then(function(ok){ if(!ok) return;
+fetch(SB+'fix_requests', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify({date: fixDate, text: text})})
+.then(function(r){ if(!r.ok) throw new Error(r.status); document.getElementById('fix-dialog').hidden = true; loadFixRequests(); })
+.catch(function(){ document.getElementById('fix-msg').textContent = '送れませんでした。通信状態をご確認ください。'; });
+});
+});
+document.getElementById('fix-cancel').addEventListener('click', function(){ document.getElementById('fix-dialog').hidden = true; });
+document.getElementById('photo-file').addEventListener('change', onPhotoFile);
+loadFixRequests();
 function renderAll(){ renderToday(); renderWeek(); renderPast();}
 document.addEventListener('click', function(e){
 var rb = e.target.closest('[data-recipe]');
 if(rb){ location.hash = 'recipe-'+rb.getAttribute('data-recipe'); return;}
 var mb = e.target.closest('[data-move]');
 if(mb){ openMove(mb.getAttribute('data-move')); return;}
+var ph = e.target.closest('[data-photo]');
+if(ph){ startPhotoChange(ph.getAttribute('data-photo')); return;}
+var fx = e.target.closest('[data-fix]');
+if(fx){ openFix(fx.getAttribute('data-fix')); return;}
 var md = e.target.closest('[data-made]');
 if(md){ toggleMade(md.getAttribute('data-made')); return;}
 if(e.target.closest('[data-back]')){ location.hash = '';}
