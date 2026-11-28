@@ -905,7 +905,7 @@ menu.style.display = 'none'; time.hidden = true; btn.hidden = true; rt.hidden = 
 var rate0 = isOutT? '': '<div class="rate-row">'+rateInner(srcOf(t), row.rating)+'</div>';
 var rate1 = (crow.main || '').indexOf('外食') >= 0? '': '<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
 ps.innerHTML = '<div data-panelset="0"><button type="button" class="recipe-btn" data-recipe="'+t+'">作り方を見る</button>'+rate0+'</div>'
-+ '<div data-panelset="1" hidden><button type="button" class="recipe-btn" data-candrecipe="'+t+'">作り方を見る</button><div class="card-actions"><button type="button" class="move-btn" data-canduse="'+t+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+t+'">候補をやめる</button></div>'+rate1+'</div>';
++ '<div data-panelset="1" hidden><button type="button" class="recipe-btn" data-candrecipe="'+t+'">作り方を見る</button><div class="card-actions"><button type="button" class="move-btn" data-canduse="'+t+'">これにする</button><button type="button" class="made-btn" data-candmove="'+t+'">別の日に移す</button></div>'+rate1+'</div>';
 } else {
 pg.hidden = true; pg.innerHTML = ''; ps.innerHTML = '';
 menu.style.display = '';
@@ -949,7 +949,7 @@ h+='<div data-panelset="1" hidden>';
 h+='<button type="button" class="recipe-btn" data-candrecipe="'+date+'">作り方を見る</button>';
 h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-canduse="'+date+'">これにする</button>';
-h+='<button type="button" class="made-btn" data-canddrop="'+date+'">候補をやめる</button>';
+h+='<button type="button" class="made-btn" data-candmove="'+date+'">別の日に移す</button>';
 h+='</div>';
 if((crow.main || '').indexOf('外食') < 0) h+='<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
 h+='</div>';
@@ -1063,7 +1063,7 @@ var r = byDate[cd]; if(!r || !r.main) return '';
 var h = '<div class="cand-box"><p class="cand-label">候補</p>';
 if(r.photo_url) h += '<img class="cand-photo" src="'+esc(r.photo_url)+'" alt="'+esc(r.main||'')+'の完成イメージ" loading="lazy" />';
 h += '<ul class="menu-lines">'+menuLines(r)+'</ul>';
-h += '<div class="cand-actions"><button type="button" class="made-btn" data-candrecipe="'+date+'">作り方を見る</button><button type="button" class="made-btn" data-canduse="'+date+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+date+'">候補をやめる</button></div>';
+h += '<div class="cand-actions"><button type="button" class="made-btn" data-candrecipe="'+date+'">作り方を見る</button><button type="button" class="made-btn" data-canduse="'+date+'">これにする</button><button type="button" class="made-btn" data-candmove="'+date+'">別の日に移す</button></div>';
 h += '</div>';
 return h;
 }
@@ -1098,6 +1098,42 @@ saveMapping(newMap, mapping.map, newCand);
 saveMapping(mapping.map, mapping.prev, newCand);
 }
 });
+}
+function openMoveCand(date){
+var cd = candOf(date); if(!cd || !byDate[cd]) return;
+moveMode = 'move';
+document.getElementById('move-mode-move').classList.add('on');
+document.getElementById('move-mode-swap').classList.remove('on');
+document.getElementById('move-title').textContent = fmtMD(date)+'の候補「'+byDate[cd].main+'」を移す';
+var targets = document.getElementById('move-targets');
+targets.innerHTML = '';
+weekDates.forEach(function(d2){
+if(d2 === date) return;
+var r2 = resolved(d2);
+var b = document.createElement('button');
+b.type = 'button'; b.className = 'move-target';
+var mode = 'fill';
+if(r2 && r2.main){
+if(candOf(d2)){ b.textContent = fmtMD(d2)+'：'+r2.main+'（候補があります）'; b.disabled = true; mode = 'none'; }
+else { b.textContent = fmtMD(d2)+'：'+r2.main+'（候補として追加）'; mode = 'asCand'; }
+} else {
+b.textContent = fmtMD(d2)+'：未定';
+}
+if(mode !== 'none'){
+b.addEventListener('click', function(){
+needPin().then(function(ok){
+if(!ok) return;
+var newMap = {}; Object.keys(mapping.map).forEach(function(k){ newMap[k] = mapping.map[k];});
+var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
+delete newCand[date];
+if(mode === 'asCand') newCand[d2] = cd; else newMap[d2] = cd;
+saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementById('move-dialog').hidden = true;});
+});
+});
+}
+targets.appendChild(b);
+});
+document.getElementById('move-dialog').hidden = false;
 }
 var moveFrom = null, moveMode = 'move';
 function openMove(date){
@@ -1290,8 +1326,8 @@ var cr = e.target.closest('[data-candrecipe]');
 if(cr){ openRecipeCand(cr.getAttribute('data-candrecipe')); return; }
 var cu = e.target.closest('[data-canduse]');
 if(cu){ promoteCand(cu.getAttribute('data-canduse')); return; }
-var cdr = e.target.closest('[data-canddrop]');
-if(cdr){ dropCand(cdr.getAttribute('data-canddrop')); return; }
+var cdr = e.target.closest('[data-candmove]');
+if(cdr){ openMoveCand(cdr.getAttribute('data-candmove')); return; }
 var md = e.target.closest('[data-made]');
 if(md){ toggleMade(md.getAttribute('data-made')); return;}
 if(e.target.closest('[data-back]')){ location.hash = '';}
