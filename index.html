@@ -476,6 +476,8 @@
       .pager-arrow { font: inherit; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; line-height: 1; }
       .pager-dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin: 0 3px; }
       .pager-dots i.on { background: var(--green); }
+      .day.outing, .today-card.outing { background: #f7e7d2; border-color: #dfb57e; }
+      @media (prefers-color-scheme: dark) { .day.outing, .today-card.outing { background: #41301b; border-color: #7a5a30; } }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
@@ -719,6 +721,8 @@ document.getElementById('today-range').textContent = fmtMD(t);
 document.getElementById('today-date-label').textContent = fmtMD(t);
 var inWeek = weekDates.indexOf(t) >= 0;
 var row = inWeek? resolved(t): (byDate[t]? resolved(t): null);
+var isOutT = !!(row && (row.main || '').indexOf('外食') >= 0);
+document.getElementById('today-card').classList.toggle('outing', isOutT);
 var menu = document.getElementById('today-menu');
 menu.innerHTML = menuLines(row);
 var time = document.getElementById('today-time');
@@ -730,19 +734,21 @@ memo.style.display = (row &&!m)? 'none': '';
 var btn = document.getElementById('today-recipe-btn');
 if(row){ btn.hidden = false; btn.setAttribute('data-recipe', t);} else { btn.hidden = true;}
 var mdb = document.getElementById('today-made-btn');
-if(row){ mdb.hidden = false; mdb.setAttribute('data-made', srcOf(t)); mdb.textContent = row.made? '作りました ✓': '作った ✓'; mdb.classList.toggle('made-on', !!row.made);} else { mdb.hidden = true;}
+if(row && !isOutT){ mdb.hidden = false; mdb.setAttribute('data-made', srcOf(t)); mdb.textContent = row.made? '作りました ✓': '作った ✓'; mdb.classList.toggle('made-on', !!row.made);} else { mdb.hidden = true;}
 var fxb = document.getElementById('today-fix-btn');
 if(row){ fxb.hidden = false; fxb.setAttribute('data-fix', t);} else { fxb.hidden = true;}
 var rt = document.getElementById('today-rate');
-if(row){ rt.hidden = false; rt.innerHTML = rateInner(srcOf(t), row.rating); } else { rt.hidden = true; rt.innerHTML = ''; }
+if(row && !isOutT){ rt.hidden = false; rt.innerHTML = rateInner(srcOf(t), row.rating); } else { rt.hidden = true; rt.innerHTML = ''; }
 var cd = candOf(t); var crow = cd? byDate[cd]: null;
 var pg = document.getElementById('today-pager'); var ps = document.getElementById('today-panelsets');
 if(row && crow && crow.main){
 pg.hidden = false;
 pg.innerHTML = '<div class="pager" data-pager><div class="pager-track">'+panelHtml('献立','',row)+panelHtml('候補','cand',crow)+'</div></div>'+pagerNavHtml();
 menu.style.display = 'none'; time.hidden = true; btn.hidden = true; rt.hidden = true;
-ps.innerHTML = '<div data-panelset="0"><button type="button" class="recipe-btn" data-recipe="'+t+'">作り方を見る</button><div class="rate-row">'+rateInner(srcOf(t), row.rating)+'</div></div>'
-+ '<div data-panelset="1" hidden><button type="button" class="recipe-btn" data-candrecipe="'+t+'">作り方を見る</button><div class="card-actions"><button type="button" class="move-btn" data-canduse="'+t+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+t+'">候補をやめる</button></div><div class="rate-row">'+rateInner(cd, crow.rating)+'</div></div>';
+var rate0 = isOutT? '': '<div class="rate-row">'+rateInner(srcOf(t), row.rating)+'</div>';
+var rate1 = (crow.main || '').indexOf('外食') >= 0? '': '<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
+ps.innerHTML = '<div data-panelset="0"><button type="button" class="recipe-btn" data-recipe="'+t+'">作り方を見る</button>'+rate0+'</div>'
++ '<div data-panelset="1" hidden><button type="button" class="recipe-btn" data-candrecipe="'+t+'">作り方を見る</button><div class="card-actions"><button type="button" class="move-btn" data-canduse="'+t+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+t+'">候補をやめる</button></div>'+rate1+'</div>';
 } else {
 pg.hidden = true; pg.innerHTML = ''; ps.innerHTML = '';
 menu.style.display = '';
@@ -754,9 +760,10 @@ var t = todayStr();
 var h='';
 weekDates.forEach(function(date){
 var row = resolved(date);
+var isOut = !!(row && (row.main || '').indexOf('外食') >= 0);
 var d = parseDate(date);
 var dowCls = d.getDay()===0? 'sun': (d.getDay()===6? 'sat': '');
-h+='<article class="day" data-date="'+date+'">';
+h+='<article class="day'+(isOut? ' outing': '')+'" data-date="'+date+'">';
 h+='<div class="day-head"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+(d.getMonth()+1)+'月</span>';
 if(date===t) h+='<span class="today-chip">今日</span>';
 h+='<span class="dow '+dowCls+'">'+DOW[d.getDay()]+'</span></div>';
@@ -776,10 +783,10 @@ h+='<div data-panelset="0">';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
-if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
+if(row && !isOut) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
 h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</div>';
-if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
+if(row && !isOut) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
 h+='</div>';
 h+='<div data-panelset="1" hidden>';
 h+='<button type="button" class="recipe-btn" data-candrecipe="'+date+'">作り方を見る</button>';
@@ -787,16 +794,16 @@ h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-canduse="'+date+'">これにする</button>';
 h+='<button type="button" class="made-btn" data-canddrop="'+date+'">候補をやめる</button>';
 h+='</div>';
-h+='<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
+if((crow.main || '').indexOf('外食') < 0) h+='<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
 h+='</div>';
 } else {
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
-if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
+if(row && !isOut) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
 h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</div>';
-if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
+if(row && !isOut) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
 }
 h+='</article>';
 });
@@ -860,7 +867,7 @@ var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+(row.side_time? '<p class="cook-time">調理時間 '+esc(row.side_time)+'</p>': '')+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+(row.soup_time? '<p class="cook-time">調理時間 '+esc(row.soup_time)+'</p>': '')+fmtSideRecipe(parts[1])+'</section>';
 if(row.parallel_tips) h+='<section class="recipe-block"><h3>同時調理のコツ</h3><p>'+esc(row.parallel_tips)+'</p></section>';
-h+='<div class="rate-row">'+rateInner(rowOverride? row.date: srcOf(date), row.rating)+'</div>';
+if((row.main || '').indexOf('外食') < 0) h+='<div class="rate-row">'+rateInner(rowOverride? row.date: srcOf(date), row.rating)+'</div>';
 h+='<div class="recipe-actions"><button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button></div>';
 h+='</article>';
 slot.innerHTML = h;
