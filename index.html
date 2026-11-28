@@ -480,6 +480,56 @@
       .pager-dots i.on { background: var(--green); }
       .day.outing, .today-card.outing { background: #f7e7d2; border-color: #dfb57e; }
       @media (prefers-color-scheme: dark) { .day.outing, .today-card.outing { background: #41301b; border-color: #7a5a30; } }
+
+      /* ---------- Design C: hokkori wafu ---------- */
+      :root {
+        --bg: #f3ead8;
+        --surface: #fffaf0;
+        --surface-2: #f7ecd7;
+        --line: #d9c096;
+        --green: #b03a26;
+        --green-deep: #2e4a73;
+        --green-soft: #f6e3d3;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171310;
+          --surface: #221c15;
+          --surface-2: #292219;
+          --line: #57493a;
+          --green: #e58f78;
+          --green-deep: #a9c2e4;
+          --green-soft: #3a2a20;
+        }
+        .hero-band { background: #232c3f; }
+      }
+      .hero-band h1, .sec-head h2, .recipe-page h2, .today-date, .day-head .dnum, .day-head .dow, .menu-lines .dish {
+        font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "YuMincho", "Yu Mincho", "Noto Serif JP", serif;
+      }
+      .menu-lines .dish { font-weight: 700; }
+      .day-head .dnum {
+        background: var(--green-deep);
+        color: #fffaf0;
+        border-radius: 50%;
+        width: 2.05em;
+        height: 2.05em;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.12rem;
+        box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--green-deep);
+      }
+      @media (prefers-color-scheme: dark) { .day-head .dnum { color: #171310; } }
+      .today-badge {
+        background: var(--sun);
+        border-radius: 50%;
+        padding: 10px 7px;
+        transform: rotate(-4deg);
+        box-shadow: inset 0 0 0 2px #fff7ef, inset 0 0 0 4px var(--sun);
+      }
+      .day { border: 1.5px solid var(--line); border-radius: 14px; }
+      .day.is-today { border: 2px solid var(--green); }
+      .today-card { border: 2px solid var(--green-deep); outline: 1.5px dashed var(--terra); outline-offset: -9px; }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
