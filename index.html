@@ -207,7 +207,6 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
         gap: 14px;
-        align-items: start;
       }
       .day {
         background: var(--surface);
@@ -251,7 +250,20 @@
         margin-bottom: 12px;
       }
       .day .menu-lines .dish { font-size: .97rem; }
-      .day .memo-line { margin-top: auto; padding-top: 10px; font-size: .86rem; }
+      .day .memo-line { margin-top: auto; padding-top: 10px; font-size: .86rem; min-height: 1.5em; }
+
+      /* ---------- Ratings / favorites ---------- */
+      .rate-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+      .rate-label { font-size: .78rem; color: var(--ink-soft); font-weight: 700; }
+      .rate-chip { font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+      .rate-chip.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+      .fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+      .fav-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; }
+      .fav-card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+      .fav-date { font-size: .8rem; color: var(--ink-soft); margin: 0 0 6px; }
+      .fav-add { width: 100%; margin-top: 10px; font: inherit; font-weight: 700; font-size: .92rem; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--green); background: var(--surface); color: var(--green); cursor: pointer; }
+      .fav-day { display: block; width: 100%; text-align: left; font: inherit; font-size: .95rem; padding: 10px 12px; margin-top: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+      .fav-day small { color: var(--ink-soft); }
 
       /* ---------- Recipe button (board) ---------- */
       .recipe-btn {
@@ -436,6 +448,8 @@
       #move-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
       #move-dialog[hidden] { display: none; }
       #fix-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+      #fav-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+      #fav-dialog[hidden] { display: none; }
       #fix-dialog[hidden] { display: none; }
       #fix-text { width: 100%; box-sizing: border-box; margin: 8px 0; }
       .fix-item { margin: 6px 0; }
@@ -490,6 +504,7 @@
         <button type="button" class="made-btn" id="today-made-btn" hidden>作った ✓</button>
         <button type="button" class="made-btn" id="today-fix-btn" hidden>修正をお願い</button>
         </div>
+        <div class="rate-row" id="today-rate" hidden></div>
           </article>
         </section>
 
@@ -502,6 +517,15 @@
           </div>
           <div class="week" id="week-grid">
           </div>
+        </section>
+
+        <!-- お気に入り -->
+        <section aria-labelledby="fav-h">
+          <div class="sec-head">
+            <h2 id="fav-h">お気に入り</h2>
+            <span class="range">「また食べたい」の献立</span>
+          </div>
+          <div id="fav-list"></div>
         </section>
 
         <section aria-labelledby="fix-h">
@@ -608,6 +632,14 @@
             <p class="note" id="fix-msg"></p>
           </div>
         </div>
+        <div id="fav-dialog" hidden>
+          <div class="move-box">
+            <p class="move-title" id="fav-title">お気に入りを入れる</p>
+            <div id="fav-days"></div>
+            <button type="button" id="fav-cancel">やめる</button>
+            <p class="note" id="fav-msg"></p>
+          </div>
+        </div>
       </main>
 
       <footer>
@@ -683,6 +715,8 @@ var mdb = document.getElementById('today-made-btn');
 if(row){ mdb.hidden = false; mdb.setAttribute('data-made', srcOf(t)); mdb.textContent = row.made? '作りました ✓': '作った ✓'; mdb.classList.toggle('made-on', !!row.made);} else { mdb.hidden = true;}
 var fxb = document.getElementById('today-fix-btn');
 if(row){ fxb.hidden = false; fxb.setAttribute('data-fix', t);} else { fxb.hidden = true;}
+var rt = document.getElementById('today-rate');
+if(row){ rt.hidden = false; rt.innerHTML = rateInner(srcOf(t), row.rating); } else { rt.hidden = true; rt.innerHTML = ''; }
 }
 function renderWeek(){
 var grid = document.getElementById('week-grid');
@@ -700,13 +734,14 @@ if(row && row.photo_url) h+='<img class="day-photo" src="'+esc(row.photo_url)+'"
 h+='<ul class="menu-lines">'+menuLines(row)+'</ul>';
 if(row && row.cook_time) h+='<p class="cook-time">調理時間 '+esc(row.cook_time)+'</p>';
 var m = memoOf(date);
-if(m) h+='<p class="memo-line"><b>メモ</b>\u3000'+esc(m)+'</p>';
+h+='<p class="memo-line">'+(m? '<b>メモ</b>\u3000'+esc(m): '')+'</p>';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
 if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
 h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</div>';
+if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
 h+='</article>';
 });
 grid.innerHTML = h || '<p class="empty">献立を読み込めませんでした</p>';
@@ -769,6 +804,7 @@ var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+(row.side_time? '<p class="cook-time">調理時間 '+esc(row.side_time)+'</p>': '')+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+(row.soup_time? '<p class="cook-time">調理時間 '+esc(row.soup_time)+'</p>': '')+fmtSideRecipe(parts[1])+'</section>';
 if(row.parallel_tips) h+='<section class="recipe-block"><h3>同時調理のコツ</h3><p>'+esc(row.parallel_tips)+'</p></section>';
+h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
 h+='<div class="recipe-actions"><button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button></div>';
 h+='</article>';
 slot.innerHTML = h;
@@ -860,7 +896,82 @@ fetch(SB+'fix_requests', {method:'POST', headers:{'apikey':KEY,'Authorization':'
 });
 document.getElementById('fix-cancel').addEventListener('click', function(){ document.getElementById('fix-dialog').hidden = true; });
 loadFixRequests();
-function renderAll(){ renderToday(); renderWeek(); renderPast();}
+function rateInner(src, rating){
+var defs = [['again','また食べたい'],['normal','ふつう'],['skip','もういいかな']];
+var h = '<span class="rate-label">評価</span>';
+defs.forEach(function(d){ h+='<button type="button" class="rate-chip'+(rating===d[0]? ' on': '')+'" data-rate="'+src+':'+d[0]+'">'+d[1]+'</button>';});
+return h;
+}
+function patchMenu(date, obj){
+return fetch(SB+'menus?date=eq.'+encodeURIComponent(date), {method:'PATCH', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify(obj)});
+}
+function setRating(src, val){
+needPin().then(function(ok){ if(!ok) return;
+var row = byDate[src]; if(!row) return;
+var nv = (row.rating === val)? null: val;
+patchMenu(src, {rating: nv}).then(function(r){ if(!r.ok) return; row.rating = nv; renderAll();
+var mm = location.hash.match(/^#recipe-(\d{4}-\d{2}-\d{2})$/); if(mm) renderRecipe(mm[1]);
+}).catch(function(){});
+});
+}
+function renderFavs(){
+var slot = document.getElementById('fav-list'); if(!slot) return;
+var seen = {}; var favs = [];
+menus.slice().sort(function(a,b){ return a.date < b.date? 1: -1;}).forEach(function(r){
+if(r.rating === 'again' && r.main && !seen[r.main]){ seen[r.main] = true; favs.push(r);}
+});
+if(!favs.length){ slot.innerHTML = '<p class="empty-note">まだありません。食べた献立に「また食べたい」の評価を付けると、ここに集まります。</p>'; return; }
+var h = '<div class="fav-grid">';
+favs.forEach(function(r){
+var d = new Date(r.date+'T00:00:00');
+h+='<article class="fav-card">';
+if(r.photo_url) h+='<img src="'+esc(r.photo_url)+'" alt="'+esc(r.main||'')+'の完成イメージ" loading="lazy" />';
+h+='<p class="fav-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+DOW[d.getDay()]+'）の献立</p>';
+h+='<ul class="menu-lines">'+menuLines(r)+'</ul>';
+h+='<button type="button" class="fav-add" data-fav="'+r.date+'">献立に入れる</button>';
+h+='</article>';
+});
+h+='</div>';
+slot.innerHTML = h;
+}
+var favSrc = null;
+function openFav(src){
+favSrc = src;
+var row = byDate[src]; if(!row) return;
+document.getElementById('fav-title').textContent = '「'+(row.main||'')+'」をどの日に入れますか';
+var h = '';
+weekDates.forEach(function(dstr){
+var d = new Date(dstr+'T00:00:00');
+var cur = resolved(dstr);
+h+='<button type="button" class="fav-day" data-favday="'+dstr+'">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+DOW[d.getDay()]+'）<br /><small>'+(cur && cur.main? esc(cur.main)+' と置き換わります': '未定')+'</small></button>';
+});
+document.getElementById('fav-days').innerHTML = h;
+document.getElementById('fav-msg').textContent = '';
+document.getElementById('fav-dialog').hidden = false;
+}
+function doFavInsert(target){
+needPin().then(function(ok){ if(!ok) return;
+var s = byDate[favSrc]; if(!s) return;
+var fields = ['main','side','soup','cook_time','main_time','side_time','soup_time','ingredients','steps','side_recipe','parallel_tips','photo_url','arrange'];
+var payload = {made: null, rating: null};
+fields.forEach(function(f){ payload[f] = (s[f] === undefined? null: s[f]);});
+var done = function(){
+if(byDate[target]){ fields.forEach(function(f){ byDate[target][f] = payload[f];}); byDate[target].made = null; byDate[target].rating = null; }
+else { var nr = Object.assign({date: target, week: weekKey, memo: null}, payload); menus.push(nr); byDate[target] = nr; if(weekDates.indexOf(target) < 0){ weekDates.push(target); weekDates.sort(); } }
+document.getElementById('fav-dialog').hidden = true;
+renderAll();
+};
+var after = function(r){ if(!r || !r.ok){ document.getElementById('fav-msg').textContent = '入れられませんでした。通信状態をご確認ください。'; return; }
+if(mapping.map && (mapping.map[target] || Object.keys(mapping.map).some(function(k){ return mapping.map[k] === target;}))){
+var nm = {}; Object.keys(mapping.map).forEach(function(k){ if(k !== target && mapping.map[k] !== target) nm[k] = mapping.map[k];});
+saveMapping(nm, mapping.map).then(done).catch(done);
+} else done();
+};
+if(byDate[target]) patchMenu(target, payload).then(after).catch(function(){ after(null); });
+else fetch(SB+'menus', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify(Object.assign({date: target, week: weekKey, memo: null}, payload))}).then(after).catch(function(){ after(null); });
+});
+}
+function renderAll(){ renderToday(); renderWeek(); renderPast(); renderFavs();}
 document.addEventListener('click', function(e){
 var rb = e.target.closest('[data-recipe]');
 if(rb){ location.hash = 'recipe-'+rb.getAttribute('data-recipe'); return;}
@@ -868,11 +979,18 @@ var mb = e.target.closest('[data-move]');
 if(mb){ openMove(mb.getAttribute('data-move')); return;}
 var fx = e.target.closest('[data-fix]');
 if(fx){ openFix(fx.getAttribute('data-fix')); return;}
+var rt2 = e.target.closest('[data-rate]');
+if(rt2){ var pp = rt2.getAttribute('data-rate').split(':'); setRating(pp[0], pp[1]); return; }
+var fv = e.target.closest('[data-fav]');
+if(fv){ openFav(fv.getAttribute('data-fav')); return; }
+var fd = e.target.closest('[data-favday]');
+if(fd){ doFavInsert(fd.getAttribute('data-favday')); return; }
 var md = e.target.closest('[data-made]');
 if(md){ toggleMade(md.getAttribute('data-made')); return;}
 if(e.target.closest('[data-back]')){ location.hash = '';}
 });
 document.getElementById('move-cancel').addEventListener('click', function(){ document.getElementById('move-dialog').hidden = true;});
+document.getElementById('fav-cancel').addEventListener('click', function(){ document.getElementById('fav-dialog').hidden = true; });
 document.getElementById('move-mode-move').addEventListener('click', function(){ moveMode='move'; this.classList.add('on'); document.getElementById('move-mode-swap').classList.remove('on');});
 document.getElementById('move-mode-swap').addEventListener('click', function(){ moveMode='swap'; this.classList.add('on'); document.getElementById('move-mode-move').classList.remove('on');});
 document.getElementById('move-undo').addEventListener('click', function(){
