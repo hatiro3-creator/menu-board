@@ -574,6 +574,33 @@
       .bottom-nav a { color: #6d87a8; }
       .hero-band { border-bottom-color: #cbb28a; }
       .cook-time { background: #e8eef6; }
+
+      /* ---------- dark mode stays light (the design is a pale washi look) ---------- */
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #f3e8d2;
+          --surface: #fdfaf2;
+          --surface-2: #f7ecd7;
+          --ink: #3b332a;
+          --ink-soft: #6f6152;
+          --line: #e6d2ac;
+          --green: #c96f57;
+          --green-deep: #6d87a8;
+          --green-soft: #f9ece1;
+          --terra: #d29a76;
+          --terra-soft: #faecdd;
+          --sun: #d98880;
+          --sat: #7d97b8;
+        }
+        body { background-image: linear-gradient(rgba(250, 245, 232, .5), rgba(250, 245, 232, .5)), url('wood.jpg'); }
+        .card, .day, .today-card, .panel, .fav-card, .dialog-card { background-image: url('washi.jpg'); }
+        .hero-band { background: #f7ecd7 url('washi.jpg'); background-size: 480px auto; color: var(--green-deep); }
+        .day-head .dnum { color: #fffaf0; }
+        .day.outing, .today-card.outing { background: #f7e7d2; border-color: #dfb57e; }
+        footer { background-image: linear-gradient(rgba(250, 245, 232, .45), rgba(250, 245, 232, .45)), url('wood.jpg'); }
+        .bottom-nav { background-image: linear-gradient(rgba(250, 245, 232, .45), rgba(250, 245, 232, .45)), url('wood.jpg'); }
+        input, select, textarea { background: #fffdf8; color: var(--ink); }
+      }
       @media (prefers-color-scheme: dark) {
         .cook-time { background: #2b3a52; }
         body { background-image: none; }
