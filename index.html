@@ -460,6 +460,12 @@
       .move-modes button { flex: 1; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 6px; font-size: .9em; cursor: pointer; }
       .move-modes button.on { background: var(--terra); border-color: var(--terra); color: #fff; }
       .move-target { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 9px 12px; font-size: .95em; cursor: pointer; margin-bottom: 8px; }
+      .move-target:disabled { opacity: .5; cursor: default; }
+      .cand-box { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+      .cand-label { font-size: .78rem; font-weight: 700; color: var(--terra); margin: 0 0 6px; }
+      .cand-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+      .cand-actions { display: flex; gap: 6px; margin-top: 8px; }
+      .cand-actions .made-btn { flex: 1; margin-top: 0; text-align: center; }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
@@ -505,6 +511,7 @@
         <button type="button" class="made-btn" id="today-fix-btn" hidden>修正をお願い</button>
         </div>
         <div class="rate-row" id="today-rate" hidden></div>
+        <div id="today-cand"></div>
           </article>
         </section>
 
@@ -679,7 +686,7 @@ return Promise.resolve(false);
 function get(path){
 return fetch(SB+path, {headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json();});
 }
-var menus=[], byDate={}, weekKey=null, weekDates=[], mapping={map:{}, prev:null};
+var menus=[], byDate={}, weekKey=null, weekDates=[], mapping={map:{}, prev:null, cand:{}};
 function srcOf(date){ return Object.prototype.hasOwnProperty.call(mapping.map, date)? mapping.map[date]: date;}
 function resolved(date){
 var s = srcOf(date);
@@ -717,6 +724,7 @@ var fxb = document.getElementById('today-fix-btn');
 if(row){ fxb.hidden = false; fxb.setAttribute('data-fix', t);} else { fxb.hidden = true;}
 var rt = document.getElementById('today-rate');
 if(row){ rt.hidden = false; rt.innerHTML = rateInner(srcOf(t), row.rating); } else { rt.hidden = true; rt.innerHTML = ''; }
+document.getElementById('today-cand').innerHTML = candBoxHtml(t);
 }
 function renderWeek(){
 var grid = document.getElementById('week-grid');
@@ -742,6 +750,7 @@ if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" d
 h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</div>';
 if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
+h+=candBoxHtml(date);
 h+='</article>';
 });
 grid.innerHTML = h || '<p class="empty">献立を読み込めませんでした</p>';
@@ -779,12 +788,12 @@ var h = '<h4 class="sub-h">材料（4人分）</h4><ul class="ing">' + ing.split
 if(steps.length) h += '<h4 class="sub-h">作り方</h4><ol class="steps">' + steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('') + '</ol>';
 return h;
 }
-function renderRecipe(date){
-var row = resolved(date);
+function renderRecipe(date, rowOverride){
+var row = rowOverride || resolved(date);
 var slot = document.getElementById('recipe-slot');
 if(!row){ slot.innerHTML = '<p class="empty">この日の献立は未定です</p>'; return;}
 var h='<article class="recipe-page" data-date="'+date+'">';
-h+='<p class="recipe-date">'+fmtMD(date)+'の夕食</p>';
+h+='<p class="recipe-date">'+(rowOverride? fmtMD(row.date)+'の献立（候補）': fmtMD(date)+'の夕食')+'</p>';
 h+='<h2 tabindex="-1">'+esc(row.main||'')+'</h2>';
 h+='<ul class="menu-lines recipe-menu">'+menuLines(row)+'</ul>';
 if(row.cook_time) h+='<p class="cook-time">調理時間 '+esc(row.cook_time)+'</p>';
@@ -804,7 +813,7 @@ var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+(row.side_time? '<p class="cook-time">調理時間 '+esc(row.side_time)+'</p>': '')+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+(row.soup_time? '<p class="cook-time">調理時間 '+esc(row.soup_time)+'</p>': '')+fmtSideRecipe(parts[1])+'</section>';
 if(row.parallel_tips) h+='<section class="recipe-block"><h3>同時調理のコツ</h3><p>'+esc(row.parallel_tips)+'</p></section>';
-h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
+h+='<div class="rate-row">'+rateInner(rowOverride? row.date: srcOf(date), row.rating)+'</div>';
 h+='<div class="recipe-actions"><button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button></div>';
 h+='</article>';
 slot.innerHTML = h;
@@ -819,10 +828,54 @@ function closeRecipe(){
 document.getElementById('recipe-view').hidden = true;
 document.getElementById('board-view').hidden = false;
 }
-function saveMapping(newMap, prevMap){
-var body = {week: weekKey, mapping: {map: newMap, prev: prevMap}, updated_at: new Date().toISOString()};
+function saveMapping(newMap, prevMap, newCand){
+var cand = (newCand !== undefined)? newCand: (mapping.cand || {});
+var body = {week: weekKey, mapping: {map: newMap, prev: prevMap, cand: cand}, updated_at: new Date().toISOString()};
 return fetch(SB+'week_state', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(body)})
-.then(function(r){ if(!r.ok) throw new Error(r.status); mapping = {map: newMap, prev: prevMap}; renderAll();});
+.then(function(r){ if(!r.ok) throw new Error(r.status); mapping = {map: newMap, prev: prevMap, cand: cand}; renderAll();});
+}
+function candOf(date){ return (mapping.cand || {})[date] || null; }
+function candBoxHtml(date){
+var cd = candOf(date); if(!cd) return '';
+var r = byDate[cd]; if(!r || !r.main) return '';
+var h = '<div class="cand-box"><p class="cand-label">候補</p>';
+if(r.photo_url) h += '<img class="cand-photo" src="'+esc(r.photo_url)+'" alt="'+esc(r.main||'')+'の完成イメージ" loading="lazy" />';
+h += '<ul class="menu-lines">'+menuLines(r)+'</ul>';
+h += '<div class="cand-actions"><button type="button" class="made-btn" data-candrecipe="'+date+'">作り方を見る</button><button type="button" class="made-btn" data-canduse="'+date+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+date+'">候補をやめる</button></div>';
+h += '</div>';
+return h;
+}
+function openRecipeCand(date){
+var cd = candOf(date); if(!cd || !byDate[cd]) return;
+renderRecipe(date, byDate[cd]);
+document.getElementById('board-view').hidden = true;
+document.getElementById('recipe-view').hidden = false;
+window.scrollTo(0,0);
+}
+function promoteCand(date){
+needPin().then(function(ok){ if(!ok) return;
+var cd = candOf(date); if(!cd) return;
+var cur = srcOf(date);
+var newMap = {}; Object.keys(mapping.map).forEach(function(k){ newMap[k] = mapping.map[k];});
+var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
+if(cd === date) delete newMap[date]; else newMap[date] = cd;
+if(cur && cur !== '') newCand[date] = cur; else delete newCand[date];
+saveMapping(newMap, mapping.map, newCand);
+});
+}
+function dropCand(date){
+needPin().then(function(ok){ if(!ok) return;
+var cd = candOf(date); if(!cd) return;
+var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
+delete newCand[date];
+if(mapping.map[cd] === ''){
+var newMap = {}; Object.keys(mapping.map).forEach(function(k){ newMap[k] = mapping.map[k];});
+delete newMap[cd];
+saveMapping(newMap, mapping.map, newCand);
+} else {
+saveMapping(mapping.map, mapping.prev, newCand);
+}
+});
 }
 var moveFrom = null, moveMode = 'move';
 function openMove(date){
@@ -838,12 +891,24 @@ if(d2 === date) return;
 var r2 = resolved(d2);
 var b = document.createElement('button');
 b.type = 'button'; b.className = 'move-target';
+var asCand = false;
+if(moveMode === 'move' && r2 && r2.main){
+if(candOf(d2)){ b.textContent = fmtMD(d2)+'：'+r2.main+'（候補があります）'; b.disabled = true; }
+else { b.textContent = fmtMD(d2)+'：'+r2.main+'（候補として追加）'; asCand = true; }
+} else {
 b.textContent = fmtMD(d2)+'：'+(r2? r2.main: '未定');
+}
 b.addEventListener('click', function(){
 needPin().then(function(ok){
 if(!ok) return;
 var newMap = {}; Object.keys(mapping.map).forEach(function(k){ newMap[k] = mapping.map[k];});
 var srcFrom = srcOf(moveFrom), srcTo = srcOf(d2);
+if(asCand){
+var newCand = {}; Object.keys(mapping.cand || {}).forEach(function(k){ newCand[k] = mapping.cand[k];});
+newCand[d2] = srcFrom; newMap[moveFrom] = '';
+saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementById('move-dialog').hidden = true;});
+return;
+}
 if(moveMode === 'move'){ newMap[d2] = srcFrom; newMap[moveFrom] = '';}
 else { newMap[d2] = srcFrom; newMap[moveFrom] = srcTo;}
 saveMapping(newMap, mapping.map).then(function(){ document.getElementById('move-dialog').hidden = true;});
@@ -985,6 +1050,12 @@ var fv = e.target.closest('[data-fav]');
 if(fv){ openFav(fv.getAttribute('data-fav')); return; }
 var fd = e.target.closest('[data-favday]');
 if(fd){ doFavInsert(fd.getAttribute('data-favday')); return; }
+var cr = e.target.closest('[data-candrecipe]');
+if(cr){ openRecipeCand(cr.getAttribute('data-candrecipe')); return; }
+var cu = e.target.closest('[data-canduse]');
+if(cu){ promoteCand(cu.getAttribute('data-canduse')); return; }
+var cdr = e.target.closest('[data-canddrop]');
+if(cdr){ dropCand(cdr.getAttribute('data-canddrop')); return; }
 var md = e.target.closest('[data-made]');
 if(md){ toggleMade(md.getAttribute('data-made')); return;}
 if(e.target.closest('[data-back]')){ location.hash = '';}
@@ -1014,6 +1085,7 @@ if(!weekKey){ var future = wkList.filter(function(w){ return menus.some(function
 weekDates = menus.filter(function(r){ return r.week === weekKey;}).map(function(r){ return r.date;}).sort();
 var ws = res[1].filter(function(x){ return x.week === weekKey;})[0];
 if(ws && ws.mapping) mapping = ws.mapping;
+if(!mapping.cand) mapping.cand = {};
 renderAll();
 route();
 }).catch(function(){
