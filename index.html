@@ -250,6 +250,8 @@
         margin-bottom: 12px;
       }
       .day .menu-lines .dish { font-size: .97rem; }
+      .today-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; margin-bottom: 12px; }
+      .today-photo[hidden] { display: none; }
       .day .memo-line { margin-top: auto; padding-top: 10px; font-size: .86rem; min-height: 1.5em; }
 
       /* ---------- Ratings / favorites ---------- */
@@ -510,6 +512,7 @@
               <span class="today-badge">今日</span>
               <span class="today-date" id="today-date-label">11月28日（土）</span>
             </div>
+            <img class="today-photo" id="today-photo" alt="" hidden />
             <ul class="menu-lines" id="today-menu">
               <li><span class="part">主菜</span><span class="dish unset">未定</span></li>
               <li><span class="part">副菜</span><span class="dish unset">未定</span></li>
@@ -725,6 +728,8 @@ var isOutT = !!(row && (row.main || '').indexOf('外食') >= 0);
 document.getElementById('today-card').classList.toggle('outing', isOutT);
 var menu = document.getElementById('today-menu');
 menu.innerHTML = menuLines(row);
+var ph = document.getElementById('today-photo');
+if(row && row.photo_url){ ph.hidden = false; ph.src = row.photo_url; ph.alt = (row.main || '') + 'の完成イメージ'; } else { ph.hidden = true; ph.removeAttribute('src'); }
 var time = document.getElementById('today-time');
 if(row && row.cook_time){ time.hidden = false; time.textContent = '調理時間 '+row.cook_time;} else { time.hidden = true;}
 var memo = document.getElementById('today-memo');
@@ -744,7 +749,7 @@ var pg = document.getElementById('today-pager'); var ps = document.getElementByI
 if(row && crow && crow.main){
 pg.hidden = false;
 pg.innerHTML = '<div class="pager" data-pager><div class="pager-track">'+panelHtml('献立','',row)+panelHtml('候補','cand',crow)+'</div></div>'+pagerNavHtml();
-menu.style.display = 'none'; time.hidden = true; btn.hidden = true; rt.hidden = true;
+menu.style.display = 'none'; time.hidden = true; btn.hidden = true; rt.hidden = true; ph.hidden = true;
 var rate0 = isOutT? '': '<div class="rate-row">'+rateInner(srcOf(t), row.rating)+'</div>';
 var rate1 = (crow.main || '').indexOf('外食') >= 0? '': '<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
 ps.innerHTML = '<div data-panelset="0"><button type="button" class="recipe-btn" data-recipe="'+t+'">作り方を見る</button>'+rate0+'</div>'
