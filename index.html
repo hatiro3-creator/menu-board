@@ -609,6 +609,15 @@
         footer { background-image: none; color: var(--ink-soft); }
       }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
+      /* final dark-mode guard: keep the pale wood & washi look (must stay last) */
+      @media (prefers-color-scheme: dark) {
+        body { background-image: linear-gradient(rgba(250, 245, 232, .5), rgba(250, 245, 232, .5)), url('wood.jpg'); }
+        .hero-band { background-image: url('washi.jpg'); }
+        .today-card, .day, .fridge, .fav-card, .move-box, .card, .panel, .dialog-card { background-image: url('washi.jpg'); }
+        footer { background-image: linear-gradient(rgba(250, 245, 232, .45), rgba(250, 245, 232, .45)), url('wood.jpg'); color: var(--ink); }
+        .bottom-nav { background-image: linear-gradient(rgba(250, 245, 232, .45), rgba(250, 245, 232, .45)), url('wood.jpg'); }
+        .cook-time { background: #e8eef6; color: var(--green-deep); }
+      }
     </style>
   </head>
   <body>
