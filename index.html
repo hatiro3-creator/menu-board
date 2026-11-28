@@ -466,6 +466,16 @@
       .cand-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
       .cand-actions { display: flex; gap: 6px; margin-top: 8px; }
       .cand-actions .made-btn { flex: 1; margin-top: 0; text-align: center; }
+      .pager { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+      .pager::-webkit-scrollbar { display: none; }
+      .pager-track { display: flex; }
+      .pager-panel { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+      .panel-tag { display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; margin-bottom: 8px; background: var(--green); color: #fff; }
+      .panel-tag.cand { background: var(--terra); }
+      .pager-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+      .pager-arrow { font: inherit; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; line-height: 1; }
+      .pager-dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin: 0 3px; }
+      .pager-dots i.on { background: var(--green); }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
@@ -511,7 +521,8 @@
         <button type="button" class="made-btn" id="today-fix-btn" hidden>修正をお願い</button>
         </div>
         <div class="rate-row" id="today-rate" hidden></div>
-        <div id="today-cand"></div>
+        <div id="today-pager" hidden></div>
+        <div id="today-panelsets"></div>
           </article>
         </section>
 
@@ -724,7 +735,18 @@ var fxb = document.getElementById('today-fix-btn');
 if(row){ fxb.hidden = false; fxb.setAttribute('data-fix', t);} else { fxb.hidden = true;}
 var rt = document.getElementById('today-rate');
 if(row){ rt.hidden = false; rt.innerHTML = rateInner(srcOf(t), row.rating); } else { rt.hidden = true; rt.innerHTML = ''; }
-document.getElementById('today-cand').innerHTML = candBoxHtml(t);
+var cd = candOf(t); var crow = cd? byDate[cd]: null;
+var pg = document.getElementById('today-pager'); var ps = document.getElementById('today-panelsets');
+if(row && crow && crow.main){
+pg.hidden = false;
+pg.innerHTML = '<div class="pager" data-pager><div class="pager-track">'+panelHtml('献立','',row)+panelHtml('候補','cand',crow)+'</div></div>'+pagerNavHtml();
+menu.style.display = 'none'; time.hidden = true; btn.hidden = true; rt.hidden = true;
+ps.innerHTML = '<div data-panelset="0"><button type="button" class="recipe-btn" data-recipe="'+t+'">作り方を見る</button><div class="rate-row">'+rateInner(srcOf(t), row.rating)+'</div></div>'
++ '<div data-panelset="1" hidden><button type="button" class="recipe-btn" data-candrecipe="'+t+'">作り方を見る</button><div class="card-actions"><button type="button" class="move-btn" data-canduse="'+t+'">これにする</button><button type="button" class="made-btn" data-canddrop="'+t+'">候補をやめる</button></div><div class="rate-row">'+rateInner(cd, crow.rating)+'</div></div>';
+} else {
+pg.hidden = true; pg.innerHTML = ''; ps.innerHTML = '';
+menu.style.display = '';
+}
 }
 function renderWeek(){
 var grid = document.getElementById('week-grid');
@@ -738,11 +760,19 @@ h+='<article class="day" data-date="'+date+'">';
 h+='<div class="day-head"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+(d.getMonth()+1)+'月</span>';
 if(date===t) h+='<span class="today-chip">今日</span>';
 h+='<span class="dow '+dowCls+'">'+DOW[d.getDay()]+'</span></div>';
+var cd = candOf(date); var crow = cd? byDate[cd]: null; var hasCand = !!(row && crow && crow.main);
+if(hasCand){
+h+='<div class="pager" data-pager><div class="pager-track">'+panelHtml('献立','',row)+panelHtml('候補','cand',crow)+'</div></div>';
+h+=pagerNavHtml();
+} else {
 if(row && row.photo_url) h+='<img class="day-photo" src="'+esc(row.photo_url)+'" alt="'+esc(row.main||'')+'の完成イメージ" loading="lazy" />';
 h+='<ul class="menu-lines">'+menuLines(row)+'</ul>';
 if(row && row.cook_time) h+='<p class="cook-time">調理時間 '+esc(row.cook_time)+'</p>';
+}
 var m = memoOf(date);
 h+='<p class="memo-line">'+(m? '<b>メモ</b>\u3000'+esc(m): '')+'</p>';
+if(hasCand){
+h+='<div data-panelset="0">';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<div class="card-actions">';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
@@ -750,7 +780,24 @@ if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" d
 h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
 h+='</div>';
 if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
-h+=candBoxHtml(date);
+h+='</div>';
+h+='<div data-panelset="1" hidden>';
+h+='<button type="button" class="recipe-btn" data-candrecipe="'+date+'">作り方を見る</button>';
+h+='<div class="card-actions">';
+h+='<button type="button" class="move-btn" data-canduse="'+date+'">これにする</button>';
+h+='<button type="button" class="made-btn" data-canddrop="'+date+'">候補をやめる</button>';
+h+='</div>';
+h+='<div class="rate-row">'+rateInner(cd, crow.rating)+'</div>';
+h+='</div>';
+} else {
+if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
+h+='<div class="card-actions">';
+h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
+if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
+h+='<button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button>';
+h+='</div>';
+if(row) h+='<div class="rate-row">'+rateInner(srcOf(date), row.rating)+'</div>';
+}
 h+='</article>';
 });
 grid.innerHTML = h || '<p class="empty">献立を読み込めませんでした</p>';
@@ -835,6 +882,17 @@ return fetch(SB+'week_state', {method:'POST', headers:{'apikey':KEY,'Authorizati
 .then(function(r){ if(!r.ok) throw new Error(r.status); mapping = {map: newMap, prev: prevMap, cand: cand}; renderAll();});
 }
 function candOf(date){ return (mapping.cand || {})[date] || null; }
+function panelHtml(tag, tagCls, r){
+var h = '<div class="pager-panel"><span class="panel-tag '+tagCls+'">'+tag+'</span>';
+if(r && r.photo_url) h += '<img class="day-photo" src="'+esc(r.photo_url)+'" alt="'+esc(r.main||'')+'の完成イメージ" loading="lazy" />';
+h += '<ul class="menu-lines">'+menuLines(r)+'</ul>';
+if(r && r.cook_time) h += '<p class="cook-time">調理時間 '+esc(r.cook_time)+'</p>';
+h += '</div>';
+return h;
+}
+function pagerNavHtml(){
+return '<div class="pager-nav"><button type="button" class="pager-arrow" data-pgdir="-1" aria-label="前へ">‹</button><span class="pager-dots"><i class="on"></i><i></i></span><button type="button" class="pager-arrow" data-pgdir="1" aria-label="次へ">›</button></div>';
+}
 function candBoxHtml(date){
 var cd = candOf(date); if(!cd) return '';
 var r = byDate[cd]; if(!r || !r.main) return '';
@@ -1037,7 +1095,18 @@ else fetch(SB+'menus', {method:'POST', headers:{'apikey':KEY,'Authorization':'Be
 });
 }
 function renderAll(){ renderToday(); renderWeek(); renderPast(); renderFavs();}
+document.addEventListener('scroll', function(e){
+var p = e.target;
+if(!p || !p.classList || !p.classList.contains('pager')) return;
+var card = p.closest('[data-date]') || p.closest('.today-card');
+if(!card) return;
+var idx = Math.round(p.scrollLeft / Math.max(1, p.clientWidth));
+card.querySelectorAll('[data-panelset]').forEach(function(s){ s.hidden = (Number(s.getAttribute('data-panelset')) !== idx); });
+card.querySelectorAll('.pager-dots i').forEach(function(d, i){ d.classList.toggle('on', i === idx); });
+}, true);
 document.addEventListener('click', function(e){
+var pg = e.target.closest('[data-pgdir]');
+if(pg){ var card2 = pg.closest('[data-date]') || pg.closest('.today-card'); if(card2){ var pager = card2.querySelector('[data-pager]'); if(pager) pager.scrollBy({left: Number(pg.getAttribute('data-pgdir')) * pager.clientWidth, behavior: 'smooth'}); } return; }
 var rb = e.target.closest('[data-recipe]');
 if(rb){ location.hash = 'recipe-'+rb.getAttribute('data-recipe'); return;}
 var mb = e.target.closest('[data-move]');
