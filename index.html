@@ -726,7 +726,8 @@ if(steps.length){ h+='<section class="recipe-block"><h3>作り方</h3><ol class=
 h+='</div>';
 }
 var sr = row.side_recipe || '';
-var parts = sr.split('');
+var SOUP_MARK = String.fromCharCode(12304, 27721, 29289, 12305);
+var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+fmtSideRecipe(parts[1])+'</section>';
 h+='</article>';
