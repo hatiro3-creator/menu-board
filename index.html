@@ -453,6 +453,28 @@
       </header>
 
       <main>
+        <!-- 今日の夕食 -->
+        <section aria-labelledby="today-h">
+          <div class="sec-head">
+            <h2 id="today-h">今日の夕食</h2>
+            <span class="range" id="today-range">11月28日（土）</span>
+          </div>
+          <article class="today-card" id="today-card">
+            <div class="today-top">
+              <span class="today-badge">今日</span>
+              <span class="today-date" id="today-date-label">11月28日（土）</span>
+            </div>
+            <ul class="menu-lines" id="today-menu">
+              <li><span class="part">主菜</span><span class="dish unset">未定</span></li>
+              <li><span class="part">副菜</span><span class="dish unset">未定</span></li>
+              <li><span class="part">汁物</span><span class="dish unset">未定</span></li>
+            </ul>
+            <p class="cook-time" id="today-time" hidden></p>
+            <p class="memo-line" id="today-memo">今日の献立はこれから決めます。決まったらここに載ります。</p>
+            <button type="button" class="recipe-btn" id="today-recipe-btn" data-recipe="" hidden>作り方を見る</button>
+          </article>
+        </section>
+
         <!-- 一週間の献立 -->
         <section aria-labelledby="week-h">
           <div class="sec-head">
@@ -604,28 +626,6 @@
             </article>
 
           </div>
-        </section>
-
-        <!-- 今日の夕食 -->
-        <section aria-labelledby="today-h">
-          <div class="sec-head">
-            <h2 id="today-h">今日の夕食</h2>
-            <span class="range" id="today-range">11月28日（土）</span>
-          </div>
-          <article class="today-card" id="today-card">
-            <div class="today-top">
-              <span class="today-badge">今日</span>
-              <span class="today-date" id="today-date-label">11月28日（土）</span>
-            </div>
-            <ul class="menu-lines" id="today-menu">
-              <li><span class="part">主菜</span><span class="dish unset">未定</span></li>
-              <li><span class="part">副菜</span><span class="dish unset">未定</span></li>
-              <li><span class="part">汁物</span><span class="dish unset">未定</span></li>
-            </ul>
-            <p class="cook-time" id="today-time" hidden></p>
-            <p class="memo-line" id="today-memo">今日の献立はこれから決めます。決まったらここに載ります。</p>
-            <button type="button" class="recipe-btn" id="today-recipe-btn" data-recipe="" hidden>作り方を見る</button>
-          </article>
         </section>
 
         <!-- 買い物リストとリクエスト -->
