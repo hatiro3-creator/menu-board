@@ -622,6 +622,8 @@
       .sec-head h2, .recipe-page h2, .recipe-block h3, .panel h3, .back-btn, .recipe-btn, .hero-band, .bottom-nav a { color: #6b4f35; }
       .cook-time { background: #f3e3cd; color: #6b4f35; }
       .dow.sat { color: #6b4f35; }
+      .rate-row { flex-wrap: nowrap; }
+      .rate-chip { padding: 4px 8px; white-space: nowrap; }
     </style>
   </head>
   <body>
@@ -687,7 +689,7 @@
         <section aria-labelledby="fav-h">
           <div class="sec-head">
             <h2 id="fav-h">お気に入り</h2>
-            <span class="range">「また食べたい」の献立</span>
+            <span class="range">「リピート」の献立</span>
           </div>
           <div id="fav-list"></div>
         </section>
@@ -1183,7 +1185,7 @@ fetch(SB+'fix_requests', {method:'POST', headers:{'apikey':KEY,'Authorization':'
 document.getElementById('fix-cancel').addEventListener('click', function(){ document.getElementById('fix-dialog').hidden = true; });
 loadFixRequests();
 function rateInner(src, rating){
-var defs = [['again','また食べたい'],['normal','ふつう'],['skip','もういいかな']];
+var defs = [['again','リピート'],['normal','ふつう'],['skip','もういい']];
 var h = '<span class="rate-label">評価</span>';
 defs.forEach(function(d){ h+='<button type="button" class="rate-chip'+(rating===d[0]? ' on': '')+'" data-rate="'+src+':'+d[0]+'">'+d[1]+'</button>';});
 return h;
@@ -1206,7 +1208,7 @@ var seen = {}; var favs = [];
 menus.slice().sort(function(a,b){ return a.date < b.date? 1: -1;}).forEach(function(r){
 if(r.rating === 'again' && r.main && !seen[r.main]){ seen[r.main] = true; favs.push(r);}
 });
-if(!favs.length){ slot.innerHTML = '<p class="empty-note">まだありません。食べた献立に「また食べたい」の評価を付けると、ここに集まります。</p>'; return; }
+if(!favs.length){ slot.innerHTML = '<p class="empty-note">まだありません。食べた献立に「リピート」の評価を付けると、ここに集まります。</p>'; return; }
 var h = '<div class="fav-grid">';
 favs.forEach(function(r){
 var d = new Date(r.date+'T00:00:00');
