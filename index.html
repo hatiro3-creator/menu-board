@@ -768,6 +768,7 @@ var SOUP_MARK = String.fromCharCode(12304, 27713, 29289, 12305);
 var parts = sr.split(SOUP_MARK);
 if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+(row.side_time? '<p class="cook-time">調理時間 '+esc(row.side_time)+'</p>': '')+fmtSideRecipe(parts[0])+'</section>';
 if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+(row.soup_time? '<p class="cook-time">調理時間 '+esc(row.soup_time)+'</p>': '')+fmtSideRecipe(parts[1])+'</section>';
+if(row.parallel_tips) h+='<section class="recipe-block"><h3>同時調理のコツ</h3><p>'+esc(row.parallel_tips)+'</p></section>';
 h+='<div class="recipe-actions"><button type="button" class="made-btn" data-fix="'+date+'">修正をお願い</button></div>';
 h+='</article>';
 slot.innerHTML = h;
