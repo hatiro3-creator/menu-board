@@ -423,6 +423,8 @@
       /* 献立の移動 */
       .move-btn, #move-undo { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; }
       .move-btn { margin-top: 8px; }
+      .made-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; margin-top: 8px; margin-left: 6px; }
+      .made-btn.made-on { background: #e7f0e4; border-color: var(--green); color: var(--green); font-weight: 700; }
       #move-undo { margin-left: 10px; }
       #move-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
       #move-dialog[hidden] { display: none; }
@@ -472,6 +474,7 @@
             <p class="cook-time" id="today-time" hidden></p>
             <p class="memo-line" id="today-memo">今日の献立はこれから決めます。決まったらここに載ります。</p>
             <button type="button" class="recipe-btn" id="today-recipe-btn" data-recipe="" hidden>作り方を見る</button>
+        <button type="button" class="made-btn" id="today-made-btn" hidden>作った ✓</button>
           </article>
         </section>
 
@@ -642,6 +645,8 @@ memo.textContent = row? (m || ''): '今日の献立はこれから決めます�
 memo.style.display = (row &&!m)? 'none': '';
 var btn = document.getElementById('today-recipe-btn');
 if(row){ btn.hidden = false; btn.setAttribute('data-recipe', t);} else { btn.hidden = true;}
+var mdb = document.getElementById('today-made-btn');
+if(row){ mdb.hidden = false; mdb.setAttribute('data-made', srcOf(t)); mdb.textContent = row.made? '作りました ✓': '作った ✓'; mdb.classList.toggle('made-on', !!row.made);} else { mdb.hidden = true;}
 }
 function renderWeek(){
 var grid = document.getElementById('week-grid');
@@ -663,6 +668,7 @@ var m = memoOf(date);
 if(m) h+='<p class="memo-line"><b>メモ</b>\u3000'+esc(m)+'</p>';
 if(row) h+='<button type="button" class="recipe-btn" data-recipe="'+date+'">作り方を見る</button>';
 h+='<button type="button" class="move-btn" data-move="'+date+'">別の日に移す</button>';
+if(row) h+='<button type="button" class="made-btn'+(row.made?' made-on':'')+'" data-made="'+srcOf(date)+'">'+(row.made?'作りました ✓':'作った ✓')+'</button>';
 h+='</article>';
 });
 grid.innerHTML = h || '<p class="empty">献立を読み込めませんでした</p>';
@@ -757,12 +763,25 @@ targets.appendChild(b);
 });
 document.getElementById('move-dialog').hidden = false;
 }
+
+function toggleMade(srcDate){
+  var row = byDate[srcDate];
+  if(!row) return;
+  needPin().then(function(ok){
+    if(!ok) return;
+    sb('/menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{Prefer:'return=minimal'}, body: JSON.stringify({made: !row.made})})
+      .then(function(){ return load(); })
+      .catch(function(){ alert('保存できませんでした'); });
+  });
+}
 function renderAll(){ renderToday(); renderWeek(); renderPast();}
 document.addEventListener('click', function(e){
 var rb = e.target.closest('[data-recipe]');
 if(rb){ location.hash = 'recipe-'+rb.getAttribute('data-recipe'); return;}
 var mb = e.target.closest('[data-move]');
 if(mb){ openMove(mb.getAttribute('data-move')); return;}
+var md = e.target.closest('[data-made]');
+if(md){ toggleMade(md.getAttribute('data-made')); return;}
 if(e.target.closest('[data-back]')){ location.hash = '';}
 });
 document.getElementById('move-cancel').addEventListener('click', function(){ document.getElementById('move-dialog').hidden = true;});
