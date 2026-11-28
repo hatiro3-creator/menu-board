@@ -530,6 +530,20 @@
       .day { border: 1.5px solid var(--line); border-radius: 14px; }
       .day.is-today { border: 2px solid var(--green); }
       .today-card { border: 2px solid var(--green-deep); outline: 1.5px dashed var(--terra); outline-offset: -9px; }
+
+      /* ---------- Design C textures: wood & washi ---------- */
+      body { background: #e9dcc3 url('wood.jpg'); background-size: 640px auto; }
+      .hero-band { background: #f7ecd7 url('washi.jpg'); background-size: 480px auto; color: var(--green-deep); border-bottom: 4px solid #b08954; }
+      .hero-band .kicker { color: var(--terra); opacity: 1; }
+      .hero-meta span { border-color: rgba(46, 74, 115, .4); }
+      .today-card, .day, .fridge, .fav-card, .move-box { background-image: url('washi.jpg'); background-size: 480px auto; }
+      footer { background: url('wood.jpg'); background-size: 640px auto; border-radius: 14px; padding: 14px 18px; color: #4a3520; margin-top: 40px; }
+      @media (prefers-color-scheme: dark) {
+        body { background-image: none; }
+        .hero-band { background-image: none; }
+        .today-card, .day, .fridge, .fav-card, .move-box { background-image: none; }
+        footer { background-image: none; color: var(--ink-soft); }
+      }
       #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
