@@ -14,7 +14,7 @@
     <meta name="description" content="今週の夕ごはんの献立を家族みんなで見るボードです。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
@@ -624,6 +624,8 @@
       .dow.sat { color: #6b4f35; }
       .rate-row { flex-wrap: nowrap; }
       .rate-chip { padding: 4px 8px; white-space: nowrap; }
+      /* pop font — buttons and chips only (dish names stay in the wafu mincho) */
+      .bottom-nav a, .recipe-btn, .back-btn, .rate-chip, .panel-tag, .fav-add, button { font-family: "M PLUS Rounded 1c", "Zen Maru Gothic", sans-serif; }
     </style>
   </head>
   <body>
@@ -689,7 +691,7 @@
         <section aria-labelledby="fav-h">
           <div class="sec-head">
             <h2 id="fav-h">お気に入り</h2>
-            <span class="range">「リピート」の献立</span>
+            <span class="range">「お気に入り」の献立</span>
           </div>
           <div id="fav-list"></div>
         </section>
@@ -1185,7 +1187,7 @@ fetch(SB+'fix_requests', {method:'POST', headers:{'apikey':KEY,'Authorization':'
 document.getElementById('fix-cancel').addEventListener('click', function(){ document.getElementById('fix-dialog').hidden = true; });
 loadFixRequests();
 function rateInner(src, rating){
-var defs = [['again','リピート'],['normal','ふつう'],['skip','もういい']];
+var defs = [['again','お気に入り'],['normal','ふつう'],['skip','もういい']];
 var h = '<span class="rate-label">評価</span>';
 defs.forEach(function(d){ h+='<button type="button" class="rate-chip'+(rating===d[0]? ' on': '')+'" data-rate="'+src+':'+d[0]+'">'+d[1]+'</button>';});
 return h;
@@ -1208,7 +1210,7 @@ var seen = {}; var favs = [];
 menus.slice().sort(function(a,b){ return a.date < b.date? 1: -1;}).forEach(function(r){
 if(r.rating === 'again' && r.main && !seen[r.main]){ seen[r.main] = true; favs.push(r);}
 });
-if(!favs.length){ slot.innerHTML = '<p class="empty-note">まだありません。食べた献立に「リピート」の評価を付けると、ここに集まります。</p>'; return; }
+if(!favs.length){ slot.innerHTML = '<p class="empty-note">まだありません。食べた献立に「お気に入り」の評価を付けると、ここに集まります。</p>'; return; }
 var h = '<div class="fav-grid">';
 favs.forEach(function(r){
 var d = new Date(r.date+'T00:00:00');
