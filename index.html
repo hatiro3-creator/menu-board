@@ -423,6 +423,7 @@
       /* 献立の移動 */
       .move-btn, #move-undo { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; }
       .move-btn { margin-top: 8px; }
+      .sub-h { margin: 10px 0 4px; font-size: .95em; }
       .made-btn { display: block; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; margin-top: 8px; }
       .made-btn.made-on { font-weight: 700; }
       #move-undo { margin-left: 10px; }
@@ -694,6 +695,18 @@ h+='</ul>';
 });
 slot.innerHTML = h;
 }
+
+function fmtSideRecipe(text){
+var t = (text || '').trim();
+var idx = t.indexOf('作り方：');
+if(idx < 0) return '<p>'+esc(t)+'</p>';
+var ing = t.slice(0, idx).replace(/^材料：/, '').replace(/。$/, '');
+var stepsPart = t.slice(idx + 4);
+var steps = stepsPart.split(/(?=\d+\.\s)/).map(function(s){ return s.trim().replace(/^\d+\.\s*/, ''); }).filter(function(s){ return s; });
+var h = '<h4 class="sub-h">材料</h4><ul class="ing">' + ing.split('、').map(function(x){ return '<li>'+esc(x.trim())+'</li>'; }).join('') + '</ul>';
+if(steps.length) h += '<h4 class="sub-h">作り方</h4><ol class="steps">' + steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('') + '</ol>';
+return h;
+}
 function renderRecipe(date){
 var row = resolved(date);
 var slot = document.getElementById('recipe-slot');
@@ -714,8 +727,8 @@ h+='</div>';
 }
 var sr = row.side_recipe || '';
 var parts = sr.split('');
-if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3><p>'+esc(parts[0].trim())+'</p></section>';
-if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3><p>'+esc(parts[1].trim())+'</p></section>';
+if(parts[0] && parts[0].trim() && row.side) h+='<section class="recipe-block"><h3>副菜：'+esc(row.side)+'</h3>'+fmtSideRecipe(parts[0])+'</section>';
+if(parts[1] && parts[1].trim() && row.soup) h+='<section class="recipe-block"><h3>汁物：'+esc(row.soup)+'</h3>'+fmtSideRecipe(parts[1])+'</section>';
 h+='</article>';
 slot.innerHTML = h;
 }
@@ -770,7 +783,8 @@ function toggleMade(srcDate){
   needPin().then(function(ok){
     if(!ok) return;
     var next = !row.made;
-    sb('/menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{Prefer:'return=representation'}, body: JSON.stringify({made: next})})
+    fetch(SB+'menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify({made: next})})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(function(rows){
         if(!rows || !rows.length) throw new Error('no rows updated');
         row.made = next;
