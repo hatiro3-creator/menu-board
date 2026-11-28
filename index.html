@@ -419,6 +419,20 @@
       .req-form input { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 7px 10px; font-size: .95em; }
       .req-form #req-name { width: 7em; }
       .req-form #req-text { flex: 1 1 12em; }
+
+      /* 献立の移動 */
+      .move-btn, #move-undo { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; }
+      .move-btn { margin-top: 8px; }
+      #move-undo { margin-left: 10px; }
+      #move-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+      #move-dialog[hidden] { display: none; }
+      .move-box { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 18px; width: min(92vw, 430px); max-height: 86vh; overflow: auto; box-shadow: var(--shadow); }
+      .move-title { font-weight: 700; margin-bottom: 10px; }
+      .move-modes { display: flex; gap: 8px; margin-bottom: 12px; }
+      .move-modes button { flex: 1; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 6px; font-size: .9em; cursor: pointer; }
+      .move-modes button.on { background: var(--terra); border-color: var(--terra); color: #fff; }
+      .move-target { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 9px 12px; font-size: .95em; cursor: pointer; margin-bottom: 8px; }
+      #move-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 16px; cursor: pointer; }
     </style>
   </head>
   <body>
@@ -444,6 +458,7 @@
           <div class="sec-head">
             <h2 id="week-h">一週間の献立</h2>
             <span class="range">11月29日（日）〜 12月6日（日）・夕食</span>
+            <button type="button" id="move-undo" hidden>直前の移動を元に戻す</button>
           </div>
           <div class="week" id="week-grid">
 
@@ -461,6 +476,7 @@
               <p class="cook-time">調理時間 約25分</p>
               <p class="arrange-line"><b>残り物アレンジ</b>　鍋の残り汁は、翌日のお昼にうどんを入れると、もう一食分になります。</p>
               <button type="button" class="recipe-btn" data-recipe="2026-11-29">作り方を見る</button>
+              <button type="button" class="move-btn" data-move="2026-11-29">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-11-30">
@@ -477,6 +493,7 @@
               <p class="cook-time">調理時間 約20分</p>
               <p class="arrange-line"><b>残り物アレンジ</b>　残りのピーマンとパプリカは細切りにして、ごま油で炒めるきんぴら風に</p>
               <button type="button" class="recipe-btn" data-recipe="2026-11-30">作り方を見る</button>
+              <button type="button" class="move-btn" data-move="2026-11-30">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-01">
@@ -494,6 +511,7 @@
               <p class="arrange-line"><b>残り物アレンジ</b>　キャベツが余ったら、ちぎって塩昆布と和えるだけの一品に</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-01">作り方を見る</button>
               <p class="memo-line"><b>メモ</b>　仕事の日・簡単メニュー</p>
+              <button type="button" class="move-btn" data-move="2026-12-01">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-02">
@@ -511,6 +529,7 @@
               <p class="arrange-line"><b>残り物アレンジ</b>　余ったブロッコリーはゆでて、おかかとポン酢で和える一品に</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-02">作り方を見る</button>
               <p class="memo-line"><b>メモ</b>　午前10時から新幹線（復路）の予約開始</p>
+              <button type="button" class="move-btn" data-move="2026-12-02">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-03">
@@ -528,6 +547,7 @@
               <p class="arrange-line"><b>残り物アレンジ</b>　余った長ネギは焼いて、めんつゆに浸す焼き浸しに</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-03">作り方を見る</button>
               <p class="memo-line"><b>メモ</b>　仕事の日・簡単メニュー（惣菜活用）</p>
+              <button type="button" class="move-btn" data-move="2026-12-03">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-04">
@@ -544,6 +564,7 @@
               <p class="cook-time">調理時間 約15分</p>
               <p class="arrange-line"><b>残り物アレンジ</b>　余ったもやしはさっとゆでて、わかめと一緒に酢の物に</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-04">作り方を見る</button>
+              <button type="button" class="move-btn" data-move="2026-12-04">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-05">
@@ -560,6 +581,7 @@
               <p class="cook-time">調理時間 約25分</p>
               <p class="arrange-line"><b>残り物アレンジ</b>　余ったキャベツは塩もみして浅漬けに。次の日の一品にも</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-05">作り方を見る</button>
+              <button type="button" class="move-btn" data-move="2026-12-05">別の日に移す</button>
             </article>
 
             <article class="day" data-date="2026-12-06">
@@ -578,6 +600,7 @@
               <p class="arrange-line"><b>残り物アレンジ</b>　キャベツの芯は細切りにして味噌汁に入れると、甘みが出て使い切れます。</p>
               <p class="memo-line"><b>メモ</b>　午後は藤沢で通院・簡単メニュー</p>
               <button type="button" class="recipe-btn" data-recipe="2026-12-06">作り方を見る</button>
+              <button type="button" class="move-btn" data-move="2026-12-06">別の日に移す</button>
             </article>
 
           </div>
@@ -698,6 +721,19 @@
             <p class="empty">まだ過去の献立はありません。今週の献立が終わったら、週ごとにここへ移して残します。「先週の金曜は何だったかな」を、ここで見返せます。</p>
           </div>
         </section>
+
+        <div id="move-dialog" hidden>
+          <div class="move-box">
+            <p class="move-title" id="move-title">献立を移す</p>
+            <div class="move-modes">
+              <button type="button" id="move-mode-move" class="on">移す（元の日は未定に）</button>
+              <button type="button" id="move-mode-swap">入れ替える</button>
+            </div>
+            <div id="move-targets"></div>
+            <button type="button" id="move-cancel">やめる</button>
+            <p class="note" id="move-msg"></p>
+          </div>
+        </div>
       </main>
 
       <footer>
@@ -1283,6 +1319,183 @@
             });
           })(boxes[j]);
         }
+
+        /* ---------- 献立の移動（家族用ページ） ---------- */
+        var DATES = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+        var SELS = ["day-photo", "menu-lines", "cook-time", "arrange-line", "recipe-btn"];
+        var cards = {}, snapshot = {}, isEmptyMenu = {};
+        DATES.forEach(function (d) {
+          var card = document.querySelector('.day[data-date="' + d + '"]');
+          if (!card) return;
+          cards[d] = card;
+          var nodes = [];
+          var kids = card.children;
+          for (var i = 0; i < kids.length; i++) {
+            if (!kids[i].classList) continue;
+            for (var s = 0; s < SELS.length; s++) {
+              if (kids[i].classList.contains(SELS[s])) { nodes.push(kids[i]); break; }
+            }
+          }
+          snapshot[d] = nodes;
+          var ul = card.querySelector(".menu-lines");
+          isEmptyMenu[d] = !card.querySelector(".day-photo") && !!ul && !!ul.querySelector(".unset");
+        });
+        var curMap = {}, prevMap = null;
+        DATES.forEach(function (d) { curMap[d] = isEmptyMenu[d] ? null : d; });
+
+        function unsetUl() {
+          var ul = document.createElement("ul");
+          ul.className = "menu-lines";
+          ["主菜", "副菜", "汁物"].forEach(function (p) {
+            var li = document.createElement("li");
+            var a = document.createElement("span"); a.className = "part"; a.textContent = p;
+            var b = document.createElement("span"); b.className = "dish unset"; b.textContent = "未定";
+            li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+          });
+          return ul;
+        }
+        function mainDishOf(menuId) {
+          if (!menuId) return "未定";
+          var nodes = snapshot[menuId] || [];
+          for (var i = 0; i < nodes.length; i++) {
+            if (nodes[i].classList.contains("menu-lines")) {
+              var dish = nodes[i].querySelector(".dish");
+              return dish ? dish.textContent : "未定";
+            }
+          }
+          return "未定";
+        }
+        function syncToday() {
+          var now = new Date();
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          var key = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+          var card = cards[key];
+          var menuEl = document.getElementById("today-menu");
+          if (!card || !menuEl) return;
+          var menu = card.querySelector(".menu-lines");
+          if (menu) menuEl.innerHTML = menu.innerHTML;
+          var memo = card.querySelector(".memo-line");
+          var memoEl = document.getElementById("today-memo");
+          if (memoEl) {
+            if (memo) memoEl.innerHTML = memo.innerHTML;
+            else memoEl.textContent = "今日の献立はこれから決めます。決まったらここに載ります。";
+          }
+          var timeEl = card.querySelector(".cook-time");
+          var todayTime = document.getElementById("today-time");
+          if (todayTime) {
+            if (timeEl) { todayTime.textContent = timeEl.textContent; todayTime.hidden = false; }
+            else todayTime.hidden = true;
+          }
+          var dayBtn = card.querySelector(".recipe-btn");
+          var todayBtn = document.getElementById("today-recipe-btn");
+          if (todayBtn) {
+            if (dayBtn) { todayBtn.setAttribute("data-recipe", dayBtn.getAttribute("data-recipe")); todayBtn.hidden = false; }
+            else todayBtn.hidden = true;
+          }
+        }
+        function renderMap() {
+          DATES.forEach(function (d) {
+            var card = cards[d];
+            if (!card) return;
+            var kids = Array.prototype.slice.call(card.children);
+            kids.forEach(function (el) {
+              if (!el.classList) return;
+              for (var s = 0; s < SELS.length; s++) {
+                if (el.classList.contains(SELS[s])) { card.removeChild(el); break; }
+              }
+            });
+            var frag = document.createDocumentFragment();
+            var mid = curMap[d];
+            if (mid === null || mid === undefined) frag.appendChild(unsetUl());
+            else (snapshot[mid] || []).forEach(function (nd) { frag.appendChild(nd); });
+            var anchor = card.querySelector(".memo-line") || card.querySelector(".move-btn");
+            if (anchor) card.insertBefore(frag, anchor); else card.appendChild(frag);
+          });
+          syncToday();
+          var undoBtn = document.getElementById("move-undo");
+          if (undoBtn) undoBtn.hidden = !prevMap;
+        }
+        function saveMap() {
+          return sb("week_state", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates" },
+            body: JSON.stringify({ week: WEEK, mapping: { map: curMap, prev: prevMap }, updated_at: new Date().toISOString() })
+          });
+        }
+        function loadMap() {
+          sb("week_state?select=mapping&week=eq." + WEEK).then(function (rows) {
+            if (rows && rows.length && rows[0].mapping && rows[0].mapping.map) {
+              curMap = rows[0].mapping.map;
+              prevMap = rows[0].mapping.prev || null;
+              renderMap();
+            }
+          }).catch(function () {});
+        }
+        var dlg = document.getElementById("move-dialog");
+        var srcDate = null, moveMode = "move";
+        function dateLabel(d) {
+          var dt = new Date(d + "T00:00:00");
+          var dow = ["日", "月", "火", "水", "木", "金", "土"][dt.getDay()];
+          return (dt.getMonth() + 1) + "月" + dt.getDate() + "日（" + dow + "）";
+        }
+        function openMove(src) {
+          srcDate = src; moveMode = "move";
+          document.getElementById("move-mode-move").classList.add("on");
+          document.getElementById("move-mode-swap").classList.remove("on");
+          document.getElementById("move-title").textContent = dateLabel(src) + "の献立（" + mainDishOf(curMap[src]) + "）を移す";
+          var box = document.getElementById("move-targets");
+          box.innerHTML = "";
+          DATES.forEach(function (d) {
+            if (d === src) return;
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "move-target";
+            b.textContent = dateLabel(d) + "：" + mainDishOf(curMap[d]);
+            b.addEventListener("click", function () { doMove(d); });
+            box.appendChild(b);
+          });
+          document.getElementById("move-msg").textContent = "";
+          dlg.hidden = false;
+        }
+        function doMove(target) {
+          if (!needPin()) return;
+          var old = {};
+          DATES.forEach(function (d) { old[d] = curMap[d]; });
+          if (moveMode === "swap") {
+            var t = curMap[target]; curMap[target] = curMap[srcDate]; curMap[srcDate] = t;
+          } else {
+            curMap[target] = curMap[srcDate]; curMap[srcDate] = null;
+          }
+          prevMap = old;
+          renderMap();
+          saveMap().then(function () { dlg.hidden = true; }).catch(function () {
+            document.getElementById("move-msg").textContent = "保存できませんでした。電波の良いところでもう一度お試しください。";
+          });
+        }
+        var moveBtns = document.querySelectorAll(".move-btn");
+        for (var mb = 0; mb < moveBtns.length; mb++) {
+          (function (b) {
+            b.addEventListener("click", function () { openMove(b.getAttribute("data-move")); });
+          })(moveBtns[mb]);
+        }
+        document.getElementById("move-cancel").addEventListener("click", function () { dlg.hidden = true; });
+        document.getElementById("move-mode-move").addEventListener("click", function () {
+          moveMode = "move"; this.classList.add("on");
+          document.getElementById("move-mode-swap").classList.remove("on");
+        });
+        document.getElementById("move-mode-swap").addEventListener("click", function () {
+          moveMode = "swap"; this.classList.add("on");
+          document.getElementById("move-mode-move").classList.remove("on");
+        });
+        var undoBtnEl = document.getElementById("move-undo");
+        if (undoBtnEl) undoBtnEl.addEventListener("click", function () {
+          if (!prevMap || !needPin()) return;
+          var cur = {};
+          DATES.forEach(function (d) { cur[d] = curMap[d]; });
+          curMap = prevMap; prevMap = cur;
+          renderMap();
+          saveMap().catch(function () {});
+        });
+        loadMap();
       })();
     </script>
   </body>
