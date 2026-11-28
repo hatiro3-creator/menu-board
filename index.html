@@ -423,8 +423,8 @@
       /* 献立の移動 */
       .move-btn, #move-undo { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; }
       .move-btn { margin-top: 8px; }
-      .made-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; margin-top: 8px; margin-left: 6px; }
-      .made-btn.made-on { background: #e7f0e4; border-color: var(--green); color: var(--green); font-weight: 700; }
+      .made-btn { display: block; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; margin-top: 8px; }
+      .made-btn.made-on { font-weight: 700; }
       #move-undo { margin-left: 10px; }
       #move-dialog { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
       #move-dialog[hidden] { display: none; }
@@ -769,8 +769,13 @@ function toggleMade(srcDate){
   if(!row) return;
   needPin().then(function(ok){
     if(!ok) return;
-    sb('/menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{Prefer:'return=minimal'}, body: JSON.stringify({made: !row.made})})
-      .then(function(){ return load(); })
+    var next = !row.made;
+    sb('/menus?date=eq.'+encodeURIComponent(srcDate), {method:'PATCH', headers:{Prefer:'return=representation'}, body: JSON.stringify({made: next})})
+      .then(function(rows){
+        if(!rows || !rows.length) throw new Error('no rows updated');
+        row.made = next;
+        renderAll();
+      })
       .catch(function(){ alert('保存できませんでした'); });
   });
 }
