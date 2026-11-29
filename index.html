@@ -1213,7 +1213,8 @@ document.getElementById('fix-dialog').hidden = false;
 function loadFixRequests(){
 get('fix_requests?select=*&order=created_at.desc').then(function(rows){
 var slot = document.getElementById('fix-list');
-if(!rows || !rows.length){ slot.innerHTML = '<p class="empty">まだありません</p>'; return; }
+rows = (rows || []).filter(function(x){ if(!x.done) return true; return (Date.now() - new Date(x.created_at).getTime()) < 3*24*60*60*1000; });
+if(!rows.length){ slot.innerHTML = '<p class="empty">まだありません</p>'; return; }
 slot.innerHTML = rows.map(function(x){ return '<p class="fix-item"><span class="fix-date">'+esc(fmtMD(x.date))+'</span> '+esc(x.text)+(x.done? ' <span class="adopted-stamp">対応済み</span>': '')+'</p>'; }).join('');
 }).catch(function(){ document.getElementById('fix-list').innerHTML = '<p class="empty">読み込めませんでした</p>'; });
 }
