@@ -626,6 +626,12 @@
       .rate-chip { padding: 4px 8px; white-space: nowrap; }
       /* pop font — buttons and chips only (dish names stay in the wafu mincho) */
       .bottom-nav a, .recipe-btn, .back-btn, .rate-chip, .panel-tag, .fav-add, button { font-family: "M PLUS Rounded 1c", "Zen Maru Gothic", sans-serif; }
+    
+      /* ---- 2026-11-29: flat cards (readability) + today frame ---- */
+      .day, .today-card { background-image: none; background-color: #f7e7d2; }
+      .day.outing, .today-card.outing { background-image: none; background-color: #f0d9b5; border-color: #d9a75e; }
+      .day.is-today { border: 3px solid #c22f1d; }
+      .today-card { border: 3px solid #c22f1d; }
     </style>
   </head>
   <body>
@@ -920,7 +926,7 @@ var row = resolved(date);
 var isOut = !!(row && (row.main || '').indexOf('外食') >= 0);
 var d = parseDate(date);
 var dowCls = d.getDay()===0? 'sun': (d.getDay()===6? 'sat': '');
-h+='<article class="day'+(isOut? ' outing': '')+'" data-date="'+date+'">';
+h+='<article class="day'+(isOut? ' outing': '')+(date===t? ' is-today': '')+'" data-date="'+date+'">';
 h+='<div class="day-head"><span class="dnum'+(d.getDate()%2===0? ' stamp-r': '')+'">'+d.getDate()+'</span><span class="dmon">'+(d.getMonth()+1)+'月</span>';
 if(date===t) h+='<span class="today-chip">今日</span>';
 h+='<span class="dow '+dowCls+'">'+DOW[d.getDay()]+'</span></div>';
