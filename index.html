@@ -850,6 +850,13 @@ body.dt-mode { background-color:#fdf3f6; }
               <button type="button" id="move-mode-swap">入れ替える</button>
             </div>
             <div id="move-targets"></div>
+            <div id="move-confirm" hidden>
+              <p id="move-confirm-text" style="line-height:1.7; margin: 6px 0 12px;"></p>
+              <div class="move-modes">
+                <button type="button" id="move-confirm-yes">実行する</button>
+                <button type="button" id="move-confirm-no">やめる</button>
+              </div>
+            </div>
             <button type="button" id="move-cancel">やめる</button>
             <p class="note" id="move-msg"></p>
           </div>
@@ -1226,6 +1233,8 @@ saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementBy
 targets.appendChild(b);
 });
 addCrossTargets(targets, date, cd, true);
+document.getElementById('move-confirm').hidden = true;
+document.getElementById('move-targets').hidden = false;
 document.getElementById('move-dialog').hidden = false;
 }
 var moveFrom = null, moveMode = 'move';
@@ -1271,6 +1280,8 @@ saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementBy
 targets.appendChild(b);
 });
 addCrossTargets(targets, date, srcOf(date), false);
+document.getElementById('move-confirm').hidden = true;
+document.getElementById('move-targets').hidden = false;
 document.getElementById('move-dialog').hidden = false;
 }
 
@@ -1317,13 +1328,12 @@ var action;
 if(moveMode === 'swap' && rowTo && rowTo.main) action = 'swap';
 else if(rowTo && rowTo.main) action = 'cand';
 else action = 'move';
-if(action === 'cand' && stT.cand && stT.cand[d2]){ alert('その日にはすでに候補があります'); return; }
+if(action === 'cand' && stT.cand && stT.cand[d2]){ document.getElementById('move-msg').textContent = 'その日にはすでに候補があります'; return; }
 var fromName = rowFrom? rowFrom.main: '';
 var msg;
 if(action === 'swap') msg = '週をまたぐ入れ替えです。\n'+fmtMD(fromDate)+'の「'+fromName+'」と、'+fmtMD(d2)+'の「'+rowTo.main+'」を入れ替えます。よろしいですか。';
 else if(action === 'cand') msg = '週をまたぐ移動です。\n'+fmtMD(fromDate)+'の「'+fromName+'」を、'+fmtMD(d2)+'の候補として移します。よろしいですか。';
 else msg = '週をまたぐ移動です。\n'+fmtMD(fromDate)+'の「'+fromName+'」を、'+fmtMD(d2)+'へ移します。よろしいですか。';
-if(!window.confirm(msg)) return;
 var undoRec = {
 aWeek: weekKey, aState: JSON.parse(JSON.stringify(mapping)), hasA: true,
 bWeek: wkT, bState: (allStates[wkT]? JSON.parse(JSON.stringify(allStates[wkT])): null), hasB: !!allStates[wkT]
@@ -1338,14 +1348,21 @@ if(action === 'swap'){ stT.map[d2] = fromSrc; }
 else if(action === 'cand'){ if(!stT.cand) stT.cand = {}; stT.cand[d2] = fromSrc; }
 else { stT.map[d2] = fromSrc; }
 stS.prev = null; stT.prev = null;
+pendingCrossExec = function(){
 xUndoSet(undoRec);
 saveWeekState(weekKey, stS).then(function(){
 return saveWeekState(wkT, stT);
 }).then(function(){
 allStates[weekKey] = stS; allStates[wkT] = stT; mapping = stS;
+pendingCrossExec = null;
 document.getElementById('move-dialog').hidden = true;
 renderAll();
-}).catch(function(){ alert('保存できませんでした'); });
+}).catch(function(){ document.getElementById('move-msg').textContent = '保存できませんでした'; });
+};
+var cf = document.getElementById('move-confirm');
+document.getElementById('move-confirm-text').textContent = msg;
+document.getElementById('move-targets').hidden = true;
+cf.hidden = false;
 }
 function addCrossTargets(targets, fromDate, fromSrc, isCand){
 var i = wkListAll.indexOf(weekKey);
@@ -1369,6 +1386,17 @@ targets.appendChild(b);
 });
 });
 }
+
+
+var pendingCrossExec = null;
+document.getElementById('move-confirm-yes').addEventListener('click', function(){
+if(pendingCrossExec) pendingCrossExec();
+});
+document.getElementById('move-confirm-no').addEventListener('click', function(){
+pendingCrossExec = null;
+document.getElementById('move-confirm').hidden = true;
+document.getElementById('move-targets').hidden = false;
+});
 
 function toggleMade(srcDate){
   var row = byDate[srcDate];
