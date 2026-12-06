@@ -1140,9 +1140,11 @@ document.getElementById('board-view').hidden = false;
 }
 function saveMapping(newMap, prevMap, newCand){
 var cand = (newCand !== undefined)? newCand: (mapping.cand || {});
-var body = {week: weekKey, mapping: {map: newMap, prev: prevMap, cand: cand}, updated_at: new Date().toISOString()};
+var nm = {}; Object.keys(mapping).forEach(function(k){ nm[k] = mapping[k]; });
+nm.map = newMap; nm.prev = prevMap; nm.cand = cand;
+var body = {week: weekKey, mapping: nm, updated_at: new Date().toISOString()};
 return fetch(SB+'week_state', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(body)})
-.then(function(r){ if(!r.ok) throw new Error(r.status); mapping = {map: newMap, prev: prevMap, cand: cand}; renderAll();});
+.then(function(r){ if(!r.ok) throw new Error(r.status); mapping = nm; renderAll();});
 }
 function candOf(date){ return (mapping.cand || {})[date] || null; }
 function panelHtml(tag, tagCls, r){
