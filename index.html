@@ -665,6 +665,8 @@ body.dt-mode { background-color:#fdf3f6; }
 .dt-recipe ol.steps { padding-left:1.4em; }
 .dt-recipe ol.steps li { padding:5px 0; line-height:1.7; }
 
+
+.move-cross-label { font-weight: 700; margin: 14px 0 6px; color: #5d4632; font-size: .92rem; }
 </style>
   </head>
   <body>
@@ -1055,7 +1057,7 @@ var rangeEl = document.querySelector('section[aria-labelledby="week-h"].range');
 if(rangeEl && weekDates.length) rangeEl.textContent = fmtMD(weekDates[0])+' 〜 '+fmtMD(weekDates[weekDates.length-1])+'・夕食';
 var heroSpan = document.querySelector('.hero-meta span');
 if(heroSpan && weekDates.length) heroSpan.textContent = '対象：'+fmtMD(weekDates[0])+'〜'+fmtMD(weekDates[weekDates.length-1]);
-document.getElementById('move-undo').hidden =!mapping.prev;
+document.getElementById('move-undo').hidden =!mapping.prev && !xUndoGet();
 }
 function renderPast(){
 var slot = document.getElementById('past-slot');
@@ -1223,6 +1225,7 @@ saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementBy
 }
 targets.appendChild(b);
 });
+addCrossTargets(targets, date, cd, true);
 document.getElementById('move-dialog').hidden = false;
 }
 var moveFrom = null, moveMode = 'move';
@@ -1267,7 +1270,104 @@ saveMapping(newMap, mapping.map, newCand).then(function(){ document.getElementBy
 });
 targets.appendChild(b);
 });
+addCrossTargets(targets, date, srcOf(date), false);
 document.getElementById('move-dialog').hidden = false;
+}
+
+
+function datesOfWeek(wk){
+return menus.filter(function(r){ return r.week === wk; }).map(function(r){ return r.date; }).sort();
+}
+function srcOfState(st, date){ return (st.map && Object.prototype.hasOwnProperty.call(st.map, date))? st.map[date]: date;}
+function resolvedState(st, date){
+var src = srcOfState(st, date);
+if(src === '' || src == null) return null;
+return byDate[src] || null;
+}
+function sbWrite(path, method, body){
+return fetch(SB+path, {method: method, headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}, body: body? JSON.stringify(body): undefined})
+.then(function(r){ if(!r.ok) throw new Error(r.status); });
+}
+function saveWeekState(wk, st){
+return sbWrite('week_state', 'POST', {week: wk, mapping: st, updated_at: new Date().toISOString()});
+}
+function deleteWeekState(wk){
+return sbWrite('week_state?week=eq.'+encodeURIComponent(wk), 'DELETE', null);
+}
+function xUndoGet(){
+try { var v = localStorage.getItem('mb-xweek-undo'); return v? JSON.parse(v): null; } catch(e){ return window.__xUndo || null; }
+}
+function xUndoSet(rec){
+window.__xUndo = rec;
+try { localStorage.setItem('mb-xweek-undo', JSON.stringify(rec)); } catch(e){}
+}
+function xUndoClear(){
+window.__xUndo = null;
+try { localStorage.removeItem('mb-xweek-undo'); } catch(e){}
+}
+function crossMove(fromDate, fromSrc, isCand, wkT, d2){
+var stS = JSON.parse(JSON.stringify(mapping));
+if(!stS.map) stS.map = {};
+if(!stS.cand) stS.cand = {};
+var stT = stateFor(wkT);
+var srcTo = srcOfState(stT, d2);
+var rowTo = (srcTo === '' || srcTo == null)? null: (byDate[srcTo] || null);
+var rowFrom = byDate[fromSrc] || null;
+var action;
+if(moveMode === 'swap' && rowTo && rowTo.main) action = 'swap';
+else if(rowTo && rowTo.main) action = 'cand';
+else action = 'move';
+if(action === 'cand' && stT.cand && stT.cand[d2]){ alert('その日にはすでに候補があります'); return; }
+var fromName = rowFrom? rowFrom.main: '';
+var msg;
+if(action === 'swap') msg = '週をまたぐ入れ替えです。\n'+fmtMD(fromDate)+'の「'+fromName+'」と、'+fmtMD(d2)+'の「'+rowTo.main+'」を入れ替えます。よろしいですか。';
+else if(action === 'cand') msg = '週をまたぐ移動です。\n'+fmtMD(fromDate)+'の「'+fromName+'」を、'+fmtMD(d2)+'の候補として移します。よろしいですか。';
+else msg = '週をまたぐ移動です。\n'+fmtMD(fromDate)+'の「'+fromName+'」を、'+fmtMD(d2)+'へ移します。よろしいですか。';
+if(!window.confirm(msg)) return;
+var undoRec = {
+aWeek: weekKey, aState: JSON.parse(JSON.stringify(mapping)), hasA: true,
+bWeek: wkT, bState: (allStates[wkT]? JSON.parse(JSON.stringify(allStates[wkT])): null), hasB: !!allStates[wkT]
+};
+if(isCand){ delete stS.cand[fromDate]; }
+else if(action === 'swap'){ stS.map[fromDate] = srcTo; }
+else {
+if(stS.cand[fromDate]){ stS.map[fromDate] = stS.cand[fromDate]; delete stS.cand[fromDate]; }
+else stS.map[fromDate] = '';
+}
+if(action === 'swap'){ stT.map[d2] = fromSrc; }
+else if(action === 'cand'){ if(!stT.cand) stT.cand = {}; stT.cand[d2] = fromSrc; }
+else { stT.map[d2] = fromSrc; }
+stS.prev = null; stT.prev = null;
+xUndoSet(undoRec);
+saveWeekState(weekKey, stS).then(function(){
+return saveWeekState(wkT, stT);
+}).then(function(){
+allStates[weekKey] = stS; allStates[wkT] = stT; mapping = stS;
+document.getElementById('move-dialog').hidden = true;
+renderAll();
+}).catch(function(){ alert('保存できませんでした'); });
+}
+function addCrossTargets(targets, fromDate, fromSrc, isCand){
+var i = wkListAll.indexOf(weekKey);
+[i-1, i+1].forEach(function(j){
+if(j < 0 || j >= wkListAll.length) return;
+var wkT = wkListAll[j];
+var stT = stateFor(wkT);
+var label = document.createElement('div');
+label.className = 'move-cross-label';
+label.textContent = (j < i ? '前の週' : '次の週');
+targets.appendChild(label);
+datesOfWeek(wkT).forEach(function(d2){
+var r2 = resolvedState(stT, d2);
+var b = document.createElement('button');
+b.type = 'button'; b.className = 'move-target';
+b.textContent = fmtMD(d2)+'：'+(r2 && r2.main? r2.main: '未定');
+b.addEventListener('click', function(){
+needPin().then(function(ok){ if(!ok) return; crossMove(fromDate, fromSrc, isCand, wkT, d2); });
+});
+targets.appendChild(b);
+});
+});
 }
 
 function toggleMade(srcDate){
@@ -1428,6 +1528,23 @@ document.getElementById('fav-cancel').addEventListener('click', function(){ docu
 document.getElementById('move-mode-move').addEventListener('click', function(){ moveMode='move'; this.classList.add('on'); document.getElementById('move-mode-swap').classList.remove('on');});
 document.getElementById('move-mode-swap').addEventListener('click', function(){ moveMode='swap'; this.classList.add('on'); document.getElementById('move-mode-move').classList.remove('on');});
 document.getElementById('move-undo').addEventListener('click', function(){
+var rec = xUndoGet();
+if(rec){
+needPin().then(function(ok){ if(!ok) return;
+var jobs = [
+rec.hasA? saveWeekState(rec.aWeek, rec.aState): deleteWeekState(rec.aWeek),
+rec.hasB? saveWeekState(rec.bWeek, rec.bState): deleteWeekState(rec.bWeek)
+];
+Promise.all(jobs).then(function(){
+if(rec.hasA) allStates[rec.aWeek] = rec.aState; else delete allStates[rec.aWeek];
+if(rec.hasB) allStates[rec.bWeek] = rec.bState; else delete allStates[rec.bWeek];
+mapping = stateFor(weekKey);
+xUndoClear();
+renderAll();
+}).catch(function(){ alert('戻せませんでした'); });
+});
+return;
+}
 if(!mapping.prev) return;
 needPin().then(function(ok){ if(ok) saveMapping(mapping.prev, mapping.map);});
 });
