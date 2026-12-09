@@ -643,6 +643,9 @@
 .view-toggle button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
 body.dt-mode .view-toggle button.on { background:#e59bb5; border-color:#e59bb5; }
 body.dt-mode { background-color:#fdf3f6; }
+.dt-week-toggle { display:flex; gap:8px; margin:14px 0 2px; }
+.dt-week-toggle button { flex:1; padding:9px 8px; border-radius:999px; border:2px solid #e59bb5; background:#fff; color:#c05a84; font-family:'M PLUS Rounded 1c',sans-serif; font-weight:700; font-size:.95rem; cursor:pointer; }
+.dt-week-toggle button.on { background:#e59bb5; color:#fff; }
 .dt-sec { background:#fff7fa; border:1px solid #f3cfdd; border-radius:14px; padding:16px 14px; margin:14px 0; }
 .dt-sec h2 { font-family:'Shippori Mincho',serif; color:#a04a6d; margin:0 0 4px; font-size:1.25rem; }
 .dt-note { color:#8a6a76; font-size:.85rem; margin:0 0 12px; }
@@ -694,6 +697,10 @@ body.dt-mode { background-color:#fdf3f6; }
 </div>
 
 <div id="daytime-view" hidden>
+  <div class="dt-week-toggle" role="tablist" aria-label="週の切り替え">
+    <button type="button" id="dt-w-cur" class="on">今週のセット</button>
+    <button type="button" id="dt-w-next">来週のセット</button>
+  </div>
   <section class="dt-sec" aria-labelledby="dt-breakfast-h">
     <h2 id="dt-breakfast-h">朝ごはん</h2>
     <p class="dt-note">定番の朝ごはんレシピです。作った日は「作った ✓」を押してください。</p>
@@ -1848,9 +1855,34 @@ var RECIPES=[
 {id:'omurice-bento',meal:'lunch',name:'オムライス弁当',time:'約15分',qty:'お弁当2個分',photo:'day-omurice.webp',
  ing:['ご飯 2人分','鶏もも肉 100g','玉ねぎ 1/2個','卵 3個','ウインナー 4本','ブロッコリー 1/2株','ケチャップ 大さじ4','塩こしょう 少々','サラダ油 大さじ1'],
  steps:['鶏肉は小さめの一口大に切り、玉ねぎはみじん切りにする','フライパンにサラダ油小さじ2（分量内）を熱し、鶏肉と玉ねぎを炒め、ご飯とケチャップ大さじ3を加えて炒め合わせ、塩こしょうで味を調える','卵は塩少々（分量外）を加えて溶き、別のフライパンに残りのサラダ油を熱して、薄焼き卵を2枚焼く','ウインナーは斜めに切り目を入れて焼き、ブロッコリーはゆでて水気を切る','弁当箱にケチャップライスを詰めて薄焼き卵をかぶせ、残りのケチャップで線を描く。ウインナーとブロッコリーを添える']}
+,{id:'pancake-hamcheese',week:'2026-12-14',meal:'breakfast',name:'ハムとチーズのスライム型パンケーキ',time:'約15分',qty:'約8個分',photo:'day-pancake-hamcheese.webp',
+ ing:['ホットケーキミックス 200g','卵 1個','牛乳 140ml','ハム 2枚','スライスチーズ 2枚','塩こしょう 少々','サラダ油 少々（型に塗る用）'],
+ steps:['ハムは5mm角に切り、スライスチーズは小さくちぎる','ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる。ハムと塩こしょうを加える','メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の8分目まで入れ、チーズをのせてフタを閉め、約3分焼く。残りの生地も同じように焼く']},
+{id:'pancake-tunacorn',week:'2026-12-14',meal:'breakfast',name:'ツナとコーンのスライム型パンケーキ',time:'約15分',qty:'約8個分',photo:'day-pancake-tunacorn.webp',
+ ing:['ホットケーキミックス 200g','卵 1個','牛乳 140ml','ツナ缶 1/2缶','コーン 大さじ3','マヨネーズ 小さじ2','塩こしょう 少々','サラダ油 少々（型に塗る用）'],
+ steps:['ツナは油を切り、コーンは水気を切る','ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる。ツナ、コーン、マヨネーズ、塩こしょうを加えて混ぜる','メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の8分目まで入れてフタを閉め、約3分焼く。残りの生地も同じように焼く']},
+{id:'pancake-wiener',week:'2026-12-14',meal:'breakfast',name:'ウインナーのスライム型パンケーキ',time:'約15分',qty:'約8個分',photo:'day-pancake-wiener.webp',
+ ing:['ホットケーキミックス 200g','卵 1個','牛乳 140ml','ウインナー 3本','ケチャップ 大さじ1','サラダ油 少々（型に塗る用）'],
+ steps:['ウインナーは薄い輪切りにする','ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスとケチャップを加えてさっくり混ぜる','メーカーを予熱し、型にサラダ油を薄く塗る。型にウインナーを並べ、生地を8分目まで入れてフタを閉め、約3分焼く。残りの生地も同じように焼く']},
+{id:'pancake-anko',week:'2026-12-14',meal:'breakfast',name:'あんこ入りスライム型パンケーキ',time:'約15分',qty:'約8個分',photo:'day-pancake-anko.webp',
+ ing:['ホットケーキミックス 200g','卵 1個','牛乳 140ml','あんこ 80g','サラダ油 少々（型に塗る用）'],
+ steps:['ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる','メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の半分まで入れ、あんこを小さじ1ずつのせ、残りの生地をかぶせてフタを閉め、約3分焼く。残りの生地も同じように焼く']},
+{id:'shogayaki-bento',week:'2026-12-14',meal:'lunch',name:'豚の生姜焼き弁当',time:'約15分',qty:'お弁当2個分',photo:'day-shogayaki.webp',
+ ing:['ご飯 2人分','豚こま切れ肉 200g','玉ねぎ 1/2個','生姜 1かけ（すりおろし）','醤油 大さじ1と1/2','みりん 大さじ1','酒 大さじ1','サラダ油 小さじ1','キャベツ 2枚'],
+ steps:['玉ねぎは薄切りにし、キャベツは千切りにする','フライパンに油を熱し、豚肉と玉ねぎを炒める。火が通ったら生姜、醤油、みりん、酒を加えて照りが出るまで炒め合わせる','お弁当箱にご飯を詰め、生姜焼きと千切りキャベツをのせる']},
+{id:'salmon-bento',week:'2026-12-14',meal:'lunch',name:'鮭の塩焼き弁当',time:'約15分',qty:'お弁当2個分',photo:'day-salmon.webp',
+ ing:['ご飯 2人分','生鮭 2切れ','塩 少々','卵 1個','砂糖 小さじ1','サラダ油 少々','塩昆布 少々'],
+ steps:['鮭に塩をふって10分おき、水気を拭く。卵は砂糖を混ぜて卵焼きを作り、食べやすく切る','フライパン（またはグリル）で鮭を両面こんがり焼く','お弁当箱にご飯を詰め、鮭と卵焼きをのせ、ご飯に塩昆布を添える']},
+{id:'yakisoba-bento',week:'2026-12-14',meal:'lunch',name:'焼きそば弁当',time:'約15分',qty:'お弁当2個分',photo:'day-yakisoba.webp',
+ ing:['焼きそば麺 2玉','豚こま切れ肉 100g','キャベツ 1/4個','玉ねぎ 1/2個','付属の粉末ソース 2袋','サラダ油 小さじ2'],
+ steps:['キャベツはざく切りにし、玉ねぎは薄切りにする','フライパンに油を熱し、豚肉、玉ねぎ、キャベツの順に炒める','麺をほぐし入れて水大さじ2（分量外）を加えて炒め、粉末ソースを混ぜ合わせる。お弁当箱に詰める']},
+{id:'teriyaki-bento',week:'2026-12-14',meal:'lunch',name:'鶏の照り焼き弁当',time:'約15分',qty:'お弁当2個分',photo:'day-teriyaki.webp',
+ ing:['ご飯 2人分','鶏もも肉 300g','醤油 大さじ1と1/2','みりん 大さじ1と1/2','砂糖 小さじ2','サラダ油 小さじ1','キャベツ 2枚'],
+ steps:['鶏肉は一口大に切り、キャベツは千切りにする','フライパンに油を熱し、鶏肉を皮目から焼く。両面に焼き色がついたら醤油、みりん、砂糖を加え、照りが出るまで煮からめる','お弁当箱にご飯を詰め、照り焼きと千切りキャベツをのせる']}
 ];
 function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 var madeMap={};
+var dtWeek='2026-12-07';
 function cardHtml(r){
   var done=!!madeMap[r.id];
   return '<div class="dt-card"><img src="'+PH+r.photo+'" alt="'+esc(r.name)+'の写真">'
@@ -1860,8 +1892,14 @@ function cardHtml(r){
     +'<button type="button" class="dt-made'+(done?' done':'')+'" data-dt-made="'+r.id+'">'+(done?'作りました ✓':'作った ✓')+'</button></div>';
 }
 function renderDaytime(){
-  document.getElementById('dt-breakfast').innerHTML=RECIPES.filter(function(r){return r.meal==='breakfast';}).map(cardHtml).join('');
-  document.getElementById('dt-lunch').innerHTML=RECIPES.filter(function(r){return r.meal==='lunch';}).map(cardHtml).join('');
+  document.getElementById('dt-breakfast').innerHTML=RECIPES.filter(function(r){return r.meal==='breakfast' && (r.week||'2026-12-07')===dtWeek;}).map(cardHtml).join('');
+  document.getElementById('dt-lunch').innerHTML=RECIPES.filter(function(r){return r.meal==='lunch' && (r.week||'2026-12-07')===dtWeek;}).map(cardHtml).join('');
+}
+function setDtWeek(w){
+  dtWeek=w;
+  document.getElementById('dt-w-cur').classList.toggle('on', w==='2026-12-07');
+  document.getElementById('dt-w-next').classList.toggle('on', w==='2026-12-14');
+  renderDaytime();
 }
 function loadChecks(){
   fetch(SB+'shopping_checks?select=item,checked&week=eq.daytime',{headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}})
@@ -1928,6 +1966,8 @@ function setMode(daytime){
   if(daytime) loadChecks();
   window.scrollTo(0,0);
 }
+document.getElementById('dt-w-cur').addEventListener('click', function(){ setDtWeek('2026-12-07'); });
+document.getElementById('dt-w-next').addEventListener('click', function(){ setDtWeek('2026-12-14'); });
 document.getElementById('vt-dinner').addEventListener('click', function(){ setMode(false); });
 document.getElementById('vt-daytime').addEventListener('click', function(){ setMode(true); });
 renderDaytime();
