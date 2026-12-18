@@ -439,9 +439,14 @@
       /* 献立の移動 */
       .move-btn, #move-undo { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; }
       .move-btn { margin-top: 8px; }
-      .week-nav { display: flex; gap: 8px; margin: 4px 0 10px; }
-      .week-nav .move-btn { margin-top: 0; }
+      .week-nav { display: flex; align-items: stretch; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
       .week-nav button:disabled { opacity: .35; cursor: default; }
+      .week-arrow { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; width: 34px; font-size: 1rem; cursor: pointer; padding: 0; }
+      .week-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 5px 14px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.25; font: inherit; }
+      .week-chip .week-chip-label { font-weight: 700; font-size: .95rem; }
+      .week-chip .week-chip-range { font-size: .78rem; color: var(--ink-soft); }
+      .week-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+      .week-chip.on .week-chip-range { color: rgba(255,255,255,.85); }
       .sub-h { margin: 10px 0 4px; font-size: .95em; }
       .made-btn { display: block; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: .88em; cursor: pointer; margin-top: 8px; }
       .made-btn.made-on { font-weight: 700; }
@@ -749,10 +754,10 @@ body.dt-mode { background-color:#fdf3f6; }
         <section id="sec-week" aria-labelledby="week-h">
           <div class="sec-head">
             <h2 id="week-h">一週間の献立</h2>
-            <span class="range">11月29日（日）〜 12月6日（日）・夕食</span>
+            <span class="range">夕食</span>
             <button type="button" id="move-undo" hidden>直前の移動を元に戻す</button>
           </div>
-          <div class="week-nav"><button type="button" id="week-prev" class="move-btn">＜ 前の週</button><button type="button" id="week-next" class="move-btn">次の週 ＞</button></div>
+          <div class="week-nav" id="week-nav" aria-label="週の切り替え"></div>
           <div class="week" id="week-grid">
           </div>
         </section>
@@ -836,17 +841,6 @@ body.dt-mode { background-color:#fdf3f6; }
             <li>野菜炒め</li>
           </ul>
           <p class="note">献立に迷ったときの候補として並べています。家族の定番が固まってきたら、内容を差し替えます。</p>
-        </section>
-
-        <!-- 過去の献立 -->
-        <section aria-labelledby="past-h">
-          <div class="sec-head">
-            <h2 id="past-h">過去の献立</h2>
-            <span class="range">週ごとに遡って見られます</span>
-          </div>
-          <div class="panel">
-            <div id="past-slot"><p class="empty">読み込み中です…</p></div>
-          </div>
         </section>
 
         <div id="move-dialog" hidden>
@@ -957,11 +951,58 @@ if(!c.cand) c.cand = {};
 if(!('prev' in c)) c.prev = null;
 return c;
 }
+function weekMonday(wk){
+var d = parseDate(wk);
+var shift = (d.getDay() + 6) % 7;
+d.setDate(d.getDate() - shift);
+return d;
+}
+function weekRangeLabel(wk){
+var mon = weekMonday(wk);
+var sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+return (mon.getMonth()+1)+'/'+mon.getDate()+'〜'+(sun.getMonth()+1)+'/'+sun.getDate();
+}
+function weekRelLabel(wk){
+var diff = Math.round((weekMonday(wk) - weekMonday(homeWeek || wk)) / (7*24*60*60*1000));
+if(diff === -1) return '先週';
+if(diff === 0) return '今週';
+if(diff === 1) return '来週';
+return diff < 0? (-diff)+'週前': diff+'週後';
+}
 function updateWeekNav(){
+var nav = document.getElementById('week-nav');
+if(!nav) return;
+var hi = wkListAll.indexOf(homeWeek);
 var i = wkListAll.indexOf(weekKey);
-var p = document.getElementById('week-prev'), n = document.getElementById('week-next');
-if(p) p.disabled = !(i > 0);
-if(n) n.disabled = !(i >= 0 && i < wkListAll.length - 1);
+var chips = [];
+[hi-1, hi, hi+1].forEach(function(j){
+if(j >= 0 && j < wkListAll.length) chips.push(wkListAll[j]);
+});
+if(i >= 0 && chips.indexOf(weekKey) < 0){
+var pos = chips.findIndex(function(w){ return w > weekKey; });
+if(pos < 0) chips.push(weekKey); else chips.splice(pos, 0, weekKey);
+}
+nav.innerHTML = '';
+var prev = document.createElement('button');
+prev.type = 'button'; prev.className = 'week-arrow'; prev.textContent = '＜';
+prev.setAttribute('aria-label', '前の週');
+prev.disabled = !(i > 0);
+prev.addEventListener('click', function(){ if(i > 0) setViewWeek(wkListAll[i-1]); });
+nav.appendChild(prev);
+chips.forEach(function(wk){
+var b = document.createElement('button');
+b.type = 'button';
+b.className = 'week-chip' + (wk === weekKey? ' on': '');
+b.innerHTML = '<span class="week-chip-label">'+weekRelLabel(wk)+'</span><span class="week-chip-range">'+weekRangeLabel(wk)+'</span>';
+b.addEventListener('click', function(){ setViewWeek(wk); });
+nav.appendChild(b);
+});
+var next = document.createElement('button');
+next.type = 'button'; next.className = 'week-arrow'; next.textContent = '＞';
+next.setAttribute('aria-label', '次の週');
+next.disabled = !(i >= 0 && i < wkListAll.length - 1);
+next.addEventListener('click', function(){ if(i >= 0 && i < wkListAll.length - 1) setViewWeek(wkListAll[i+1]); });
+nav.appendChild(next);
 }
 function setViewWeek(wk){
 if(wkListAll.indexOf(wk) < 0 || wk === weekKey) return;
@@ -1073,27 +1114,6 @@ var heroSpan = document.querySelector('.hero-meta span');
 if(heroSpan && weekDates.length) heroSpan.textContent = '対象：'+fmtMD(weekDates[0])+'〜'+fmtMD(weekDates[weekDates.length-1]);
 document.getElementById('move-undo').hidden =!mapping.prev && !xUndoGet();
 }
-function renderPast(){
-var slot = document.getElementById('past-slot');
-if(!slot) return;
-var weeks = {};
-var hw = homeWeek || weekKey;
-var homeDates = menus.filter(function(r){ return r.week === hw; }).map(function(r){ return r.date; }).sort();
-var homeStart = homeDates.length? homeDates[0]: todayStr();
-menus.forEach(function(r){ if(r.week && r.week!== hw){ (weeks[r.week] = weeks[r.week] || []).push(r);}});
-Object.keys(weeks).forEach(function(wk){ var ds = weeks[wk].map(function(r){ return r.date; }).sort(); if(!(ds[ds.length-1] < homeStart)) delete weeks[wk]; });
-var keys = Object.keys(weeks).sort().reverse();
-if(!keys.length){ slot.innerHTML = '<p class="empty">まだ過去の献立はありません。今週の献立が終わったら、週ごとにここへ残ります。</p>'; return;}
-var h='';
-keys.forEach(function(wk){
-var rows = weeks[wk].slice().sort(function(a,b){ return a.date < b.date? -1: 1;});
-h+='<p style="margin:10px 0 4px;"><b>'+fmtMD(rows[0].date)+'〜'+fmtMD(rows[rows.length-1].date)+'</b></p><ul style="margin:0 0 6px; padding-left:1.2em;">';
-rows.forEach(function(r){ h+='<li>'+fmtMD(r.date)+'：'+esc(r.main||'未定')+'</li>';});
-h+='</ul>';
-});
-slot.innerHTML = h;
-}
-
 function fmtSideRecipe(text){
 var t = (text || '').trim();
 var idx = t.indexOf('作り方：');
@@ -1525,7 +1545,7 @@ if(byDate[target]) patchMenu(target, payload).then(after).catch(function(){ afte
 else fetch(SB+'menus', {method:'POST', headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify(Object.assign({date: target, week: weekKey, memo: null}, payload))}).then(after).catch(function(){ after(null); });
 });
 }
-function renderAll(){ renderToday(); renderWeek(); renderPast(); renderFavs();}
+function renderAll(){ renderToday(); renderWeek(); renderFavs();}
 document.addEventListener('scroll', function(e){
 var p = e.target;
 if(!p || !p.classList || !p.classList.contains('pager')) return;
@@ -1605,8 +1625,6 @@ if(ws && ws.mapping) mapping = ws.mapping;
 res[1].forEach(function(x){ if(x.week) allStates[x.week] = x.mapping; });
 wkListAll = wkList;
 homeWeek = weekKey;
-document.getElementById('week-prev').addEventListener('click', function(){ var i = wkListAll.indexOf(weekKey); if(i > 0) setViewWeek(wkListAll[i-1]); });
-document.getElementById('week-next').addEventListener('click', function(){ var i = wkListAll.indexOf(weekKey); if(i >= 0 && i < wkListAll.length - 1) setViewWeek(wkListAll[i+1]); });
 if(!mapping.cand) mapping.cand = {};
 renderAll();
 updateWeekNav();
@@ -1974,7 +1992,7 @@ document.addEventListener('click', function(e){
 var dinnerIds=['sec-today','sec-week','sec-side'];
 function extraDinnerSections(){
   var out=[];
-  ['fav-list','past-slot','staple-h'].forEach(function(id){
+  ['fav-list','staple-h'].forEach(function(id){
     var el=document.getElementById(id);
     if(el){ var sec=el.closest ? el.closest('section') : null; if(sec && out.indexOf(sec)<0) out.push(sec); }
   });
