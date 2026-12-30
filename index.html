@@ -703,8 +703,9 @@ body.dt-mode { background-color:#fdf3f6; }
 
 <div id="daytime-view" hidden>
   <div class="dt-week-toggle" role="tablist" aria-label="週の切り替え">
-    <button type="button" id="dt-w-cur" class="on">今週のセット</button>
-    <button type="button" id="dt-w-next">来週のセット</button>
+    <button type="button" id="dt-w-prev">先週</button>
+    <button type="button" id="dt-w-cur" class="on">今週</button>
+    <button type="button" id="dt-w-next">来週</button>
   </div>
   <section class="dt-sec" aria-labelledby="dt-breakfast-h">
     <h2 id="dt-breakfast-h">朝ごはん</h2>
@@ -1941,11 +1942,26 @@ var RECIPES=[
  steps:['玉ねぎはくし切り、にんじんとじゃがいもは一口大に切る','鍋に油を熱し、豚肉と野菜を炒める。水800ml（分量外）を加えて煮立て、アクを取り、野菜がやわらかくなるまで約15分煮る','火を止めてカレールウを溶かし、弱火でとろみがつくまで約5分煮る。ご飯にかけ、福神漬けを添える']},
 {id:'chicken-katsu',week:'2026-12-28',meal:'lunch',name:'鶏むね肉のチキンカツ＋キャベツとミニトマトのサラダ',time:'約20分',qty:'2人分',photo:'day-chicken-katsu.webp',
  ing:['ご飯 2人分','鶏むね肉 250g','卵 1個','パン粉 大さじ6（冷蔵庫のもの）','片栗粉 大さじ2','塩こしょう 少々','サラダ油 大さじ3（揚げ焼き用）','キャベツ 1/4個','ミニトマト 4個','好みのドレッシング 適量'],
- steps:['鶏むね肉は厚みを均一に開き、食べやすい大きさに切って塩こしょうをふる。キャベツは千切りにし、ミニトマトは半分に切る','鶏肉に片栗粉をまぶし、溶き卵にくぐらせてパン粉を付ける','フライパンに油を熱し、鶏肉を両面こんがりと揚げ焼きにして中まで火を通す','器にご飯とチキンカツ、キャベツとミニトマトのサラダを盛り、ドレッシングをかける']}
+ steps:['鶏むね肉は厚みを均一に開き、食べやすい大きさに切って塩こしょうをふる。キャベツは千切りにし、ミニトマトは半分に切る','鶏肉に片栗粉をまぶし、溶き卵にくぐらせてパン粉を付ける','フライパンに油を熱し、鶏肉を両面こんがりと揚げ焼きにして中まで火を通す','器にご飯とチキンカツ、キャベツとミニトマトのサラダを盛り、ドレッシングをかける']},
+{"id": "pancake-anko-0104", "week": "2027-01-04", "meal": "breakfast", "name": "あんこ入りスライム型パンケーキ＋牛乳", "time": "約15分", "qty": "約8個分", "photo": "day-pancake-anko-1228.webp", "ing": ["ホットケーキミックス 200g", "卵 1個", "牛乳 140ml", "あんこ 120g", "サラダ油 少々（型に塗る用）", "牛乳 4杯分（添える用）"], "steps": ["ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる", "メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の半分まで入れ、あんこを小さく丸めてのせ、上から生地を型の8分目までかける", "フタを閉めて約3分焼く。残りの生地も同じように焼く。牛乳を添える"]},
+{"id": "pancake-tunacheese-0104", "week": "2027-01-04", "meal": "breakfast", "name": "ツナとチーズのスライム型パンケーキ＋ヨーグルト", "time": "約15分", "qty": "約8個分", "photo": "day-pancake-tunacheese-1228.webp", "ing": ["ホットケーキミックス 200g", "卵 1個", "牛乳 140ml", "ツナ缶 1缶（油を切る）", "スライスチーズ 2枚", "マヨネーズ 大さじ1", "塩こしょう 少々", "サラダ油 少々（型に塗る用）", "ヨーグルト 4個（添える用）"], "steps": ["ツナは油を切り、マヨネーズと塩こしょうで和える。スライスチーズは小さくちぎる", "ボウルに卵と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる。ツナを加えて軽く混ぜる", "メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の8分目まで入れ、チーズをのせてフタを閉め、約3分焼く。残りの生地も同じように焼く。ヨーグルトを添える"]},
+{"id": "pancake-hamegg-0104", "week": "2027-01-04", "meal": "breakfast", "name": "ハムと卵のスライム型パンケーキ＋ヨーグルト", "time": "約15分", "qty": "約8個分", "photo": "day-pancake-hamegg.webp", "ing": ["ホットケーキミックス 200g", "卵 2個", "牛乳 140ml", "ハム 4枚", "塩こしょう 少々", "サラダ油 少々（型に塗る用）", "ヨーグルト 4個（添える用）"], "steps": ["ハムは5mm角に切る。卵1個は固ゆでにし、粗く刻む", "ボウルに残りの卵1個と牛乳を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる。ハム、刻んだゆで卵、塩こしょうを加える", "メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の8分目まで入れてフタを閉め、約3分焼く。残りの生地も同じように焼く。ヨーグルトを添える"]},
+{"id": "pancake-banana-0104", "week": "2027-01-04", "meal": "breakfast", "name": "バナナ入りスライム型パンケーキ＋ヨーグルト", "time": "約15分", "qty": "約8個分", "photo": "day-pancake-banana.webp", "ing": ["ホットケーキミックス 200g", "卵 1個", "牛乳 140ml", "バナナ 1本", "砂糖 大さじ1", "サラダ油 少々（型に塗る用）", "ヨーグルト 4個（添える用）"], "steps": ["バナナは皮をむき、フォークで粗くつぶす", "ボウルに卵と牛乳、砂糖を入れて混ぜ、ホットケーキミックスを加えてさっくり混ぜる。バナナを加えて軽く混ぜる", "メーカーを予熱し、型にサラダ油を薄く塗る。生地を型の8分目まで入れてフタを閉め、約3分焼く。残りの生地も同じように焼く。ヨーグルトを添える"]},
+{"id": "shio-ramen-0104", "week": "2027-01-04", "meal": "lunch", "name": "塩ラーメン＋もやしのナムル", "time": "約15分", "qty": "2人分", "photo": "day-shio-ramen-0104.webp", "ing": ["生ラーメン（塩味スープ付き）2食分", "もやし 1袋", "長ネギ 1本", "卵 2個", "ごま油 小さじ2", "塩 少々", "白ごま 小さじ1"], "steps": ["卵は水からゆでて沸騰後8分ほどでゆで卵にし、殻をむいて半分に切る。長ネギは小口切りにする", "もやしはさっとゆでて水気を切り、半分はごま油、塩、白ごまで和えてナムルにする", "麺は表示どおりにゆで、付属の塩味スープを器に作る。麺を入れて残りのもやし、ゆで卵、長ネギをのせる。もやしのナムルを添える"]},
+{"id": "teriyaki-harusame-0104", "week": "2027-01-04", "meal": "lunch", "name": "鶏もも肉の照り焼き＋春雨サラダ", "time": "約20分", "qty": "2人分", "photo": "day-teriyaki-harusame-0104.webp", "ing": ["ご飯 2人分", "鶏もも肉 300g", "醤油 大さじ1と1/2", "みりん 大さじ1と1/2", "砂糖 小さじ2", "サラダ油 小さじ1", "春雨 40g（冷蔵庫のもの）", "きゅうり 1本", "ハム 2枚", "酢 大さじ1と1/2", "醤油 大さじ1（春雨サラダ用）", "砂糖 大さじ1（春雨サラダ用）", "ごま油 小さじ1", "白ごま 小さじ1"], "steps": ["春雨は表示どおりに戻して食べやすい長さに切り、水気を切る。きゅうりとハムは細切りにする。酢、醤油、砂糖、ごま油、白ごまを混ぜ、春雨、きゅうり、ハムを和える", "鶏もも肉は厚い部分を開いて厚みを均一にし、塩こしょう少々（分量外）をふる", "フライパンにサラダ油を熱し、鶏肉を皮目から焼く。両面に焼き色がついたら醤油、みりん、砂糖を加え、照りが出るまで煮からめる", "食べやすく切ってご飯と春雨サラダを添える"]},
+{"id": "pork-miso-0104", "week": "2027-01-04", "meal": "lunch", "name": "豚ロースの味噌漬け焼き＋小松菜のごま和え", "time": "約20分（漬ける時間を除く）", "qty": "2人分", "photo": "day-pork-miso-0104.webp", "ing": ["ご飯 2人分", "豚ロース肉 4枚（約300g）", "味噌 大さじ2", "みりん 大さじ1", "砂糖 小さじ1", "酒 大さじ1", "小松菜 1束", "白ごま 大さじ1", "醤油 小さじ1", "砂糖 小さじ1（ごま和え用）"], "steps": ["味噌、みりん、砂糖、酒を混ぜ、豚ロース肉に塗って30分以上漬ける", "小松菜はゆでて水気を絞り、3cm幅に切る。白ごま、醤油、砂糖で和える", "豚肉の味噌を軽く拭い、フライパンで両面を焼く。焦げやすいので弱めの中火で中まで火を通す", "食べやすく切ってご飯と小松菜のごま和えを添える"]},
+{"id": "hamburg-kabocha-0104", "week": "2027-01-04", "meal": "lunch", "name": "ハンバーグ＋かぼちゃの煮物（市販の惣菜）", "time": "約25分", "qty": "2人分", "photo": "day-hamburg-kabocha-0104.webp", "ing": ["ご飯 2人分", "合いびき肉 300g", "玉ねぎ 1個", "卵 1個", "パン粉 大さじ4（冷蔵庫のもの）", "牛乳 大さじ2", "塩こしょう 少々", "サラダ油 小さじ2", "しめじ 1/2パック", "ケチャップ 大さじ3", "ウスターソース 大さじ2", "水 大さじ3", "市販のかぼちゃの煮物 1パック"], "steps": ["玉ねぎはみじん切りにし、サラダ油小さじ1（分量内）でしんなりするまで炒めて冷ます。パン粉は牛乳に浸す", "合いびき肉に玉ねぎ、卵、パン粉、塩こしょうを加えてよく混ぜ、2等分して小判形に成形し、中央を少しへこませる", "フライパンに残りの油を熱し、ハンバーグを両面焼く。しめじ、水を加えてフタをし、弱火で約8分蒸し焼きにする", "ケチャップとウスターソースを加えて軽く煮詰め、ソースをからめる。ご飯とかぼちゃの煮物を添える"]}
 ];
 function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 var madeMap={};
-var dtWeek='2026-12-21';
+function dtMonday(d){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); var day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
+function dtKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dtAdd(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function dtLabel(d){ return (d.getMonth()+1)+'/'+d.getDate(); }
+var dtCurMonday=dtMonday(new Date());
+var dtWeeks=[dtKey(dtAdd(dtCurMonday,-7)),dtKey(dtCurMonday),dtKey(dtAdd(dtCurMonday,7))];
+var dtWeek=dtWeeks[1];
+['dt-w-prev','dt-w-cur','dt-w-next'].forEach(function(id,i){ var mon=dtAdd(dtCurMonday,(i-1)*7); document.getElementById(id).innerHTML=['先週','今週','来週'][i]+'<br><span>'+dtLabel(mon)+'〜'+dtLabel(dtAdd(mon,6))+'</span>'; });
 function cardHtml(r){
   var done=!!madeMap[r.id];
   return '<div class="dt-card"><img src="'+PH+r.photo+'" alt="'+esc(r.name)+'の写真">'
@@ -1960,8 +1976,9 @@ function renderDaytime(){
 }
 function setDtWeek(w){
   dtWeek=w;
-  document.getElementById('dt-w-cur').classList.toggle('on', w==='2026-12-21');
-  document.getElementById('dt-w-next').classList.toggle('on', w==='2026-12-28');
+  document.getElementById('dt-w-prev').classList.toggle('on', w===dtWeeks[0]);
+  document.getElementById('dt-w-cur').classList.toggle('on', w===dtWeeks[1]);
+  document.getElementById('dt-w-next').classList.toggle('on', w===dtWeeks[2]);
   renderDaytime();
 }
 function loadChecks(){
@@ -2029,8 +2046,9 @@ function setMode(daytime){
   if(daytime) loadChecks();
   window.scrollTo(0,0);
 }
-document.getElementById('dt-w-cur').addEventListener('click', function(){ setDtWeek('2026-12-21'); });
-document.getElementById('dt-w-next').addEventListener('click', function(){ setDtWeek('2026-12-28'); });
+document.getElementById('dt-w-prev').addEventListener('click', function(){ setDtWeek(dtWeeks[0]); });
+document.getElementById('dt-w-cur').addEventListener('click', function(){ setDtWeek(dtWeeks[1]); });
+document.getElementById('dt-w-next').addEventListener('click', function(){ setDtWeek(dtWeeks[2]); });
 document.getElementById('vt-dinner').addEventListener('click', function(){ setMode(false); });
 document.getElementById('vt-daytime').addEventListener('click', function(){ setMode(true); });
 renderDaytime();
